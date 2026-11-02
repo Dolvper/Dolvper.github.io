@@ -1,0 +1,1148 @@
+
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificador Circadiano 9 Días | Trabajo, Gym, Sueño & Nutrición</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#090d16'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .timeline-block {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .timeline-block:hover {
+            transform: scaleY(1.12);
+            z-index: 30;
+            filter: brightness(1.15);
+        }
+        .day-card-active {
+            box-shadow: 0 0 0 2px #38bdf8, 0 10px 25px -5px rgba(56, 189, 248, 0.25);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .now-indicator {
+            animation: pulse-slow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+    <!-- HEADER SUPERIOR -->
+    <header class="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/85 border-b border-slate-800/80 px-4 py-3 sm:px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <i class="ph-bold ph-clock-countdown text-xl text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">BioCrono 9D</h1>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">2M · 2T · 2N · 3L</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Sincronización de Turnos, Entreno (2 Sí / 1 No), Insulina y Cole (17:00)</p>
+                </div>
+            </div>
+
+            <!-- Reloj en tiempo real y Controles -->
+            <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+                <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-xl">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 now-indicator"></span>
+                    <span class="text-xs text-slate-400">Hora actual:</span>
+                    <span id="live-clock" class="text-xs sm:text-sm font-mono font-bold text-white">04:00</span>
+                </div>
+                <button onclick="toggleFullMatrixModal()" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    <i class="ph-bold ph-table text-sky-400 text-sm"></i>
+                    <span>Ver Ciclo Completo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 sm:px-6 space-y-6">
+
+        <!-- BARRA DE NAVEGACIÓN DE LOS 9 DÍAS DEL CICLO -->
+        <section aria-label="Selector de día del ciclo">
+            <div class="flex items-center justify-between mb-2.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <i class="ph-bold ph-calendar-check text-sky-400"></i>
+                    Selecciona el día de tu ciclo (9 días = 3 bloques exactos de entreno)
+                </h2>
+                <span class="text-xs text-slate-400 hidden sm:inline">Usa las flechas <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300 border border-slate-700">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300 border border-slate-700">→</kbd> para cambiar de día</span>
+            </div>
+
+            <div id="day-selector-grid" class="grid grid-cols-3 sm:grid-cols-9 gap-2">
+                <!-- Generado dinámicamente por JS -->
+            </div>
+        </section>
+
+        <!-- TARJETA RESUMEN DEL DÍA SELECCIONADO -->
+        <section id="day-summary-banner" class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-850 border border-slate-800 p-4 sm:p-5 shadow-xl">
+            <!-- Generado dinámicamente -->
+        </section>
+
+        <!-- LÍNEA DE TIEMPO VISUAL DE 24 HORAS -->
+        <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-6 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="ph-bold ph-chart-bar-horizontal text-sky-400 text-lg"></i>
+                        Línea de Tiempo Visual de 24 Horas (00:00 a 24:00)
+                    </h3>
+                    <p class="text-xs text-slate-400">Pasa el cursor o toca cualquier bloque de la barra o un icono para ver los detalles exactos.</p>
+                </div>
+
+                <!-- Leyenda de colores -->
+                <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+                    <span class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Sueño
+                    </span>
+                    <span class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Trabajo
+                    </span>
+                    <span class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Entreno
+                    </span>
+                    <span class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-pink-500/15 text-pink-300 border border-pink-500/30">
+                        <span class="w-2 h-2 rounded-full bg-pink-500"></span> Cole 17:00
+                    </span>
+                    <span class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Comidas / Café
+                    </span>
+                </div>
+            </div>
+
+            <!-- Contenedor de la Barra 24h con scroll horizontal en pantallas muy pequeñas -->
+            <div class="overflow-x-auto pb-2">
+                <div class="min-w-[680px] space-y-2 pt-6 pb-4 relative">
+
+                    <!-- Regla de Horas (00h a 24h) -->
+                    <div id="timeline-ruler" class="relative h-5 flex justify-between text-[10px] font-mono text-slate-400 select-none px-0.5">
+                        <!-- Generado por JS -->
+                    </div>
+
+                    <!-- Pista Principal de Bloques (Sueño, Trabajo, Gym, Cole) -->
+                    <div class="relative h-16 rounded-xl bg-slate-950 border border-slate-800/90 overflow-visible shadow-inner" id="timeline-track">
+                        <!-- Cuadrícula de fondo cada hora -->
+                        <div id="timeline-grid-lines" class="absolute inset-0 flex pointer-events-none"></div>
+
+                        <!-- Línea vertical de Hora Actual -->
+                        <div id="current-time-line" class="absolute -top-5 -bottom-8 w-0.5 bg-rose-500 z-30 pointer-events-none">
+                            <div class="px-1.5 py-0.5 rounded bg-rose-500 text-[9px] font-mono font-bold text-white whitespace-nowrap -translate-x-1/2 shadow">
+                                AHORA
+                            </div>
+                        </div>
+
+                        <!-- Bloques inyectados por JS -->
+                        <div id="timeline-blocks-layer" class="relative w-full h-full"></div>
+                    </div>
+
+                    <!-- Pista de Puntos de Nutrición / Café / Ventana Insulina -->
+                    <div class="relative h-10 rounded-lg bg-slate-950/60 border border-slate-800/60 flex items-center" id="nutrition-track">
+                        <span class="absolute left-2 text-[10px] uppercase tracking-wider font-semibold text-slate-500 pointer-events-none">Nutrición & Insulina</span>
+                        <div id="timeline-meals-layer" class="relative w-full h-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visor de Detalle Rápido al hacer Hover/Click en la barra -->
+            <div id="timeline-inspector" class="rounded-xl bg-slate-950/90 border border-slate-800/90 p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all">
+                <div class="flex items-center gap-3">
+                    <div id="inspector-icon" class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+                        <i class="ph-bold ph-hand-tap text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="inspector-time" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-sky-300">Selecciona un bloque</span>
+                            <h4 id="inspector-title" class="text-sm font-bold text-white">Explora la línea de tiempo superior</h4>
+                        </div>
+                        <p id="inspector-desc" class="text-xs text-slate-300 mt-0.5">Toca cualquier tramo de la barra de 24h o de las comidas para ver qué hacer y por qué.</p>
+                    </div>
+                </div>
+                <div id="inspector-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 shrink-0">
+                    Cronobiología activa
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN INFERIOR: CRONOGRAMA PASO A PASO + ESTRATEGIA METABÓLICA -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Columna Izquierda (7 cols): Agenda Cronológica Paso a Paso -->
+            <div class="lg:col-span-7 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-6 shadow-xl flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="ph-bold ph-list-checks text-emerald-400 text-lg"></i>
+                            Hoja de Ruta Paso a Paso
+                        </h3>
+                        <p class="text-xs text-slate-400">Marca las casillas conforme avances tu jornada (se guarda automáticamente)</p>
+                    </div>
+                    <button onclick="resetCurrentDayChecks()" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 transition">
+                        Reiniciar marcas
+                    </button>
+                </div>
+
+                <!-- Filtros rápidos -->
+                <div class="flex flex-wrap gap-1.5 mb-4">
+                    <button onclick="setFilter('all')" id="filter-all" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-500 text-white transition">Todo</button>
+                    <button onclick="setFilter('meal')" id="filter-meal" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🍽️ Comidas & Café</button>
+                    <button onclick="setFilter('sleep')" id="filter-sleep" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">😴 Sueño</button>
+                    <button onclick="setFilter('gym')" id="filter-gym" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">💪 Entreno</button>
+                    <button onclick="setFilter('kid')" id="filter-kid" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🎒 Cole 17:00</button>
+                </div>
+
+                <!-- Lista vertical de eventos -->
+                <div id="step-by-step-list" class="space-y-3 flex-1">
+                    <!-- Inyectado por JS -->
+                </div>
+            </div>
+
+            <!-- Columna Derecha (5 cols): Panel de Control de Insulina, Cafeína y Trucos del Día -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Tarjeta de Regla de Insulina y Cafeína del Día -->
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-6 shadow-xl space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="ph-bold ph-shield-check text-cyan-400 text-lg"></i>
+                        Protocolo de Insulina y Cafeína Hoy
+                    </h3>
+                    <div id="metabolic-protocol-box" class="space-y-3">
+                        <!-- Inyectado por JS -->
+                    </div>
+                </div>
+
+                <!-- Calculadora de "¿En qué día del ciclo estoy o estaré?" -->
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-6 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="ph-bold ph-calendar-magnifying-glass text-amber-400 text-lg"></i>
+                            Calculadora de Fecha Exacta
+                        </h3>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Proyección</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Indica qué día del ciclo (1 al 9) es hoy para saber qué turno y entreno te toca en cualquier fecha futura.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Hoy estoy en el:</label>
+                            <select id="calc-current-cycle-day" onchange="calculateFutureDate()" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                                <option value="1">Día 1 (Mañana 1)</option>
+                                <option value="2">Día 2 (Mañana 2)</option>
+                                <option value="3">Día 3 (Tarde 1)</option>
+                                <option value="4">Día 4 (Tarde 2)</option>
+                                <option value="5">Día 5 (Noche 1)</option>
+                                <option value="6" selected>Día 6 (Noche 2 - Madrugada)</option>
+                                <option value="7">Día 7 (Libre 1 - Salida Noche)</option>
+                                <option value="8">Día 8 (Libre 2)</option>
+                                <option value="9">Día 9 (Libre 3)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Consultar fecha:</label>
+                            <input type="date" id="calc-target-date" onchange="calculateFutureDate()" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                    </div>
+
+                    <div id="calc-result-box" class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 flex items-center justify-between gap-3">
+                        <!-- Resultado de la calculadora -->
+                    </div>
+                </div>
+
+                <!-- Guía de Supervivencia de Madrugada (03:00 - 05:00 AM) -->
+                <div class="rounded-2xl bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 border border-indigo-500/30 p-4 sm:p-5 shadow-xl space-y-3">
+                    <div class="flex items-center gap-2">
+                        <i class="ph-bold ph-moon-stars text-indigo-400 text-lg"></i>
+                        <h4 class="text-sm font-bold text-white">Kit de Emergencia Noches (01:00 a 07:00 AM)</h4>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Entre las 02:00 y las 05:00 AM tu melatonina está alta y tu páncreas tiene <strong>resistencia fisiológica a la insulina</strong>.
+                    </p>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                            <span class="font-bold text-emerald-400 block mb-1">✅ SÍ PUEDES (Insulina Plana)</span>
+                            <ul class="text-slate-300 space-y-1 text-[11px]">
+                                <li>• Agua caliente / Infusión</li>
+                                <li>• 25g Nueces o almendras</li>
+                                <li>• Huevo duro / Jamón / Queso</li>
+                                <li>• Pizca de sal con agua</li>
+                            </ul>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
+                            <span class="font-bold text-rose-400 block mb-1">❌ EVITAR (Pico + Bajón)</span>
+                            <ul class="text-slate-300 space-y-1 text-[11px]">
+                                <li>• Café después de la 01:00</li>
+                                <li>• Paquete de tortitas/pan</li>
+                                <li>• Fruta o zumos</li>
+                                <li>• Comidas copiosas pesadas</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL DE MATRIZ COMPLETA DE LOS 9 DÍAS COMPARADOS -->
+    <div id="full-matrix-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i class="ph-bold ph-rows text-sky-400"></i>
+                        Vista Comparativa de los 9 Días (Barras de 24h Alineadas)
+                    </h3>
+                    <p class="text-xs text-slate-400">Observa cómo encajan los 6 entrenos (2 Sí / 1 No) y la recogida del cole a las 17:00 en todo el ciclo.</p>
+                </div>
+                <button onclick="toggleFullMatrixModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-3" id="full-matrix-content">
+                <!-- Generado dinámicamente por JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // BASE DE DATOS DEL CICLO DE 9 DÍAS (2M - 2T - 2N - 3L | Entreno 2 Sí / 1 No)
+        // ============================================================================
+        const cycleData = [
+            {
+                day: 1,
+                shortName: "Mañana 1",
+                shiftType: "Mañana",
+                shiftHours: "07:00 - 15:00",
+                shiftBadgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+                workout: "Entreno A (Día 1/2)",
+                workoutTime: "15:15 - 16:30",
+                workoutBool: true,
+                schoolPickup: "Sí (17:00, directo tras el gym)",
+                schoolBool: true,
+                totalSleep: "7,5 h (22:30 - 06:00)",
+                headline: "Lleva la bolsa del gym al trabajo: ve directo de 15:15 a 16:30 para llegar puntual al cole a las 17:00.",
+                caffeineLimit: "14:30 h (Pre-entreno)",
+                insulinWindow: "Sensibilidad alta por la mañana y post-entreno. Cierra comidas a las 21:30.",
+                blocks: [
+                    { start: 0, end: 6, type: "sleep", title: "Sueño Nocturno", desc: "Descanso previo al primer turno de mañana (desde las 22:30 del Día 9)." },
+                    { start: 7, end: 15, type: "work", title: "Turno Mañana 1", desc: "Jornada de 07:00 a 15:00. Hidratación constante." },
+                    { start: 15.25, end: 16.5, type: "gym", title: "Entreno A (Día 1 de 2)", desc: "15:15 a 16:30. Ve directo al salir del turno sin pasar por el sofá de casa." },
+                    { start: 17, end: 18.5, type: "kid", title: "Recogida Cole (17:00) y Tarde Familiar", desc: "Sales del gym duchado y recoges a tu hija a las 17:00 con toda la tarde libre." },
+                    { start: 22.5, end: 24, type: "sleep", title: "Dormir (22:30)", desc: "Acuéstate temprano para asegurar 7,5 h de sueño antes de Mañana 2." }
+                ],
+                meals: [
+                    { time: 6.25, timeStr: "06:15", kind: "coffee", title: "Café + Desayuno Ligero", macros: "Proteína + Grasa o Ayuno", desc: "Café solo. Si desayunas: huevos revueltos o queso fresco batido con nueces (evita bollería/azúcar para no tener bajón a las 10:00)." },
+                    { time: 11.0, timeStr: "11:00", kind: "meal", title: "Comida en Descanso de Turno", macros: "Proteína + Hidrato Complejo", desc: "Tupper de arroz/pasta integral con pollo o atún, o bocadillo integral de lomo/jamón. Será tu energía para entrenar a las 15:15." },
+                    { time: 14.5, timeStr: "14:30", kind: "coffee", title: "Pre-Entreno Rápido (Último Café)", macros: "1 Plátano + Café expreso", desc: "30 min antes de acabar el turno para salir activado directo al gimnasio. Hora límite de cafeína." },
+                    { time: 16.65, timeStr: "16:40", kind: "meal", title: "Post-Entreno (Antes del Cole)", macros: "Batido Whey + Fruta o Bocadillo", desc: "Tómalo al salir del vestuario de camino al colegio a las 17:00." },
+                    { time: 21.0, timeStr: "21:00", kind: "meal", title: "Cena de Recuperación", macros: "Proteína + Verdura + Patata/Arroz", desc: "Incluye carbohidrato moderado por la noche para recargar glucógeno y favorecer el triptófano para dormir a las 22:30." }
+                ]
+            },
+            {
+                day: 2,
+                shortName: "Mañana 2",
+                shiftType: "Mañana",
+                shiftHours: "07:00 - 15:00",
+                shiftBadgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+                workout: "Entreno B (Día 2/2)",
+                workoutTime: "15:15 - 16:30",
+                workoutBool: true,
+                schoolPickup: "Sí (17:00, directo tras el gym)",
+                schoolBool: true,
+                totalSleep: "7,5 h (00:00 - 06:00 + 23:30)",
+                headline: "Segundo día de entreno consecutivo antes del día de descanso. Al día siguiente entras de tarde y podrás dormir sin despertador.",
+                caffeineLimit: "14:30 h (Pre-entreno)",
+                insulinWindow: "Buena tolerancia a carbohidratos en torno al entreno de las 15:15.",
+                blocks: [
+                    { start: 0, end: 6, type: "sleep", title: "Sueño Nocturno", desc: "Dormir hasta las 06:00 AM." },
+                    { start: 7, end: 15, type: "work", title: "Turno Mañana 2", desc: "07:00 a 15:00. Último madrugón del ciclo." },
+                    { start: 15.25, end: 16.5, type: "gym", title: "Entreno B (Día 2 de 2)", desc: "15:15 a 16:30. Completas el primer bloque de 2 entrenos." },
+                    { start: 17, end: 18.5, type: "kid", title: "Recogida Cole (17:00)", desc: "Tarde libre con tu hija." },
+                    { start: 23.5, end: 24, type: "sleep", title: "Dormir (23:30 - 00:00)", desc: "Hoy puedes acostarte media hora más tarde porque mañana entras a las 15:00." }
+                ],
+                meals: [
+                    { time: 6.25, timeStr: "06:15", kind: "coffee", title: "Café + Proteína/Grasa", macros: "Bajo en hidratos", desc: "Café y desayuno salado ligero para mantener alerta mental estable." },
+                    { time: 11.0, timeStr: "11:00", kind: "meal", title: "Almuerzo Pre-Gym en Turno", macros: "Proteína + Hidrato Complejo", desc: "Comida sólida con hidratos de absorción media para rendir a las 15:15." },
+                    { time: 14.5, timeStr: "14:30", kind: "coffee", title: "Pre-Entreno (Último Café)", macros: "Fruta + Café", desc: "Empuje final antes de salir hacia el gimnasio." },
+                    { time: 16.65, timeStr: "16:40", kind: "meal", title: "Post-Entreno Rápido", macros: "Proteína Whey + Hidrato", desc: "Recuperación muscular justa antes de recoger a la peque a las 17:00." },
+                    { time: 21.25, timeStr: "21:15", kind: "meal", title: "Cena Completa", macros: "Proteína + Verduras + Grasa saludable", desc: "Cena saciante; mañana tienes descanso de gimnasio." }
+                ]
+            },
+            {
+                day: 3,
+                shortName: "Tarde 1",
+                shiftType: "Tarde",
+                shiftHours: "15:00 - 23:00",
+                shiftBadgeClass: "bg-orange-500/20 text-orange-300 border-orange-500/40",
+                workout: "DESCANSO (Día 3/3)",
+                workoutTime: "Sin gimnasio (Recuperación)",
+                workoutBool: false,
+                schoolPickup: "No (Estás en turno 15-23h)",
+                schoolBool: false,
+                totalSleep: "8,5 h (00:00 - 08:30)",
+                headline: "Día de descarga física y sueño largo tras los 2 madrugones. Aprovecha la mañana para recados y descansar.",
+                caffeineLimit: "16:00 h (Al inicio de la tarde)",
+                insulinWindow: "Al no entrenar hoy, modera los carbohidratos a partir de las 18:00.",
+                blocks: [
+                    { start: 0, end: 8.5, type: "sleep", title: "Sueño Reparador Largo", desc: "00:00 a 08:30. Recuperas toda la deuda de sueño de los turnos de mañana." },
+                    { start: 15, end: 23, type: "work", title: "Turno Tarde 1", desc: "15:00 a 23:00. Turno de tarde." },
+                    { start: 23.75, end: 24, type: "sleep", title: "Preparación para Dormir", desc: "Llegar a casa, ducha templada y desconexión." }
+                ],
+                meals: [
+                    { time: 9.0, timeStr: "09:00", kind: "coffee", title: "Desayuno Tranquilo + Café", macros: "Proteína + Grasa + Fruta", desc: "Huevos, aguacate o jamón con una pieza de fruta y café." },
+                    { time: 13.5, timeStr: "13:30", kind: "meal", title: "Comida Principal (Antes del Turno)", macros: "Proteína + Verdura + Legumbre/Arroz", desc: "La comida más completa del día antes de entrar a las 15:00." },
+                    { time: 15.5, timeStr: "15:30", kind: "coffee", title: "Último Café Permitido", macros: "Café solo/cortado", desc: "No pases de las 16:00 con la cafeína para poder dormir a las 00:00 al llegar a casa." },
+                    { time: 19.0, timeStr: "19:00", kind: "meal", title: "Merienda en el Turno", macros: "Proteína + Grasa saludable", desc: "Tupper de pollo/pavo/atún con frutos secos o aceitunas (sin hidratos pesados)." },
+                    { time: 23.4, timeStr: "23:25", kind: "insulin", title: "Cena Ligera Post-Turno", macros: "Pescado/Tortilla o Queso Batido", desc: "Digestión muy rápida y baja en hidratos para bajar la temperatura corporal y dormir a las 00:15." }
+                ]
+            },
+            {
+                day: 4,
+                shortName: "Tarde 2",
+                shiftType: "Tarde",
+                shiftHours: "15:00 - 23:00",
+                shiftBadgeClass: "bg-orange-500/20 text-orange-300 border-orange-500/40",
+                workout: "Entreno A (Día 1/2)",
+                workoutTime: "10:00 - 11:30",
+                workoutBool: true,
+                schoolPickup: "No (Estás en turno 15-23h)",
+                schoolBool: false,
+                totalSleep: "8,5 h (00:15 - 08:45)",
+                headline: "El mejor entrenamiento del ciclo: duermes 8,5 horas, desayunas fuerte y entrenas a las 10:00 AM con máxima testosterona y energía.",
+                caffeineLimit: "16:00 h",
+                insulinWindow: "Concentra el 80% de los carbohidratos del día entre las 09:00 y las 14:00 (pre y post-entreno).",
+                blocks: [
+                    { start: 0.25, end: 8.75, type: "sleep", title: "Sueño Nocturno Completo", desc: "00:15 a 08:45. Descanso profundo." },
+                    { start: 10, end: 11.5, type: "gym", title: "Entreno A (Día 1 de 2) - ¡Sesión Top!", desc: "10:00 a 11:30. Aprovecha que vienes descansado para meter intensidad alta en básicos." },
+                    { start: 15, end: 23, type: "work", title: "Turno Tarde 2", desc: "15:00 a 23:00." }
+                ],
+                meals: [
+                    { time: 9.0, timeStr: "09:00", kind: "coffee", title: "Desayuno Pre-Entreno + Café", macros: "Avena/Crema de arroz + Whey + Plátano", desc: "Carga de energía rápida y café para entrenar fuerte a las 10:00." },
+                    { time: 13.5, timeStr: "13:30", kind: "meal", title: "Gran Comida Post-Entreno", macros: "Alta en Proteína + Hidrato Complejo", desc: "Arroz/pasta/patata abundante con carne o pescado antes de ir al turno." },
+                    { time: 19.0, timeStr: "19:00", kind: "meal", title: "Tupper en Turno", macros: "Proteína + Verdura + Grasa", desc: "Mantén la glucemia estable a mitad de tarde." },
+                    { time: 23.5, timeStr: "23:30", kind: "meal", title: "Cena al salir", macros: "Proteína + Hidrato moderado", desc: "Hoy puedes alargar la noche hasta la 01:00 AM para ir retrasando tu reloj hacia la Noche 1 de mañana." }
+                ]
+            },
+            {
+                day: 5,
+                shortName: "Noche 1",
+                shiftType: "Noche",
+                shiftHours: "23:00 - 07:00",
+                shiftBadgeClass: "bg-indigo-500/20 text-indigo-300 border-indigo-500/40",
+                workout: "Entreno B (Día 2/2)",
+                workoutTime: "11:00 - 12:30",
+                workoutBool: true,
+                schoolPickup: "Sí (17:00, antes de tu siesta)",
+                schoolBool: true,
+                totalSleep: "8h noche + 2,5h Siesta (19:00-21:30)",
+                headline: "Día estratégico: Entrenas por la mañana, recoges a tu hija a las 17:00 y haces una SIESTA OBLIGATORIA de 19:00 a 21:30 antes de entrar a las 23:00.",
+                caffeineLimit: "23:15 h (Único café de la noche)",
+                insulinWindow: "CERO carbohidratos a partir de las 00:00 AM. Durante la madrugada el páncreas es resistente a la insulina.",
+                blocks: [
+                    { start: 1, end: 9, type: "sleep", title: "Sueño Nocturno (Retrasado)", desc: "01:00 a 09:00 AM. Duermes 8 horas completas." },
+                    { start: 11, end: 12.5, type: "gym", title: "Entreno B (Día 2 de 2)", desc: "11:00 a 12:30. Te dejará el tono parasimpático perfecto para poder echar la siesta por la tarde." },
+                    { start: 17, end: 18.75, type: "kid", title: "Recogida Cole (17:00)", desc: "Recoges a la peque y pasas la primera parte de la tarde con ella." },
+                    { start: 19, end: 21.5, type: "sleep", title: "Siesta Profiláctica Pre-Noche", desc: "19:00 a 21:30 (2,5 h). Clave para no llegar a las 04:00 AM con deuda de sueño." },
+                    { start: 23, end: 24, type: "work", title: "Entrada Turno Noche 1 (23:00)", desc: "Inicio de la primera noche (continúa hasta las 07:00 del Día 6)." }
+                ],
+                meals: [
+                    { time: 9.5, timeStr: "09:30", kind: "coffee", title: "Desayuno Pre-Gym + Café", macros: "Proteína + Hidratos complejos", desc: "Energía para el Entreno B de las 11:00." },
+                    { time: 14.0, timeStr: "14:00", kind: "meal", title: "Comida Post-Entreno", macros: "Completa con Hidratos", desc: "Recarga muscular tras el gimnasio." },
+                    { time: 18.5, timeStr: "18:30", kind: "meal", title: "Snack Ligero Pre-Siesta", macros: "Yogur proteico o puñado de nueces", desc: "Algo suave antes de acostarte de 19:00 a 21:30." },
+                    { time: 22.25, timeStr: "22:15", kind: "meal", title: "Cena Sólida antes de ir al Turno", macros: "Proteína + Verdura + Hidrato Lento", desc: "Tu última comida real antes de entrar a la ventana nocturna." },
+                    { time: 23.15, timeStr: "23:10", kind: "coffee", title: "Café de Primera Hora (¡ÚNICO!)", macros: "1 Café solo/cortado (80-100mg)", desc: "Tómalo al empezar a las 23:00. A las 07:00 AM ya habrás eliminado el 75% y dormirás de lujo." }
+                ]
+            },
+            {
+                day: 6,
+                shortName: "Noche 2",
+                shiftType: "Noche",
+                shiftHours: "23:00 - 07:00",
+                shiftBadgeClass: "bg-indigo-500/20 text-indigo-300 border-indigo-500/40",
+                workout: "DESCANSO (Día 3/3)",
+                workoutTime: "Sin gimnasio (Prioridad Sueño)",
+                workoutBool: false,
+                schoolPickup: "Sí (17:00, recién levantado y comido)",
+                schoolBool: true,
+                totalSleep: "7,25 h (07:45 - 15:00)",
+                headline: "Estás entre las dos noches: HOY NO SE ENTRENA. Sales a oscuras a las 07:00, duermes hasta las 15:00, comes y vas a las 17:00 al cole.",
+                caffeineLimit: "23:15 h (Al entrar a Noche 2)",
+                insulinWindow: "00:00 a 07:00 AM: Ayuno de hidratos. Si hay hambre a las 04:00 AM: agua caliente/infusión o frutos secos/queso.",
+                blocks: [
+                    { start: 0, end: 7, type: "work", title: "Turno Noche 1 (Madrugada)", desc: "00:00 a 07:00 AM. Evita estimulantes después de la 01:00 AM." },
+                    { start: 7.75, end: 15, type: "sleep", title: "Sueño Diurno en Oscuridad Total", desc: "07:45 a 15:00. En invierno sales de noche a las 07:00, lo que protege tu melatonina." },
+                    { start: 17, end: 21, type: "kid", title: "Recogida Cole (17:00) y Tarde Tranquila", desc: "Como hoy descansas del gym, tienes de 15:00 a 22:00 libre para comer y estar con tu hija." },
+                    { start: 23, end: 24, type: "work", title: "Entrada Turno Noche 2 (23:00)", desc: "Segunda y última noche del bloque." }
+                ],
+                meals: [
+                    { time: 3.5, timeStr: "03:30", kind: "insulin", title: "Protocolo Anti-Insulina de Madrugada", macros: "0g Hidratos · Agua caliente o 25g Nueces", desc: "La grelina da un pico a las 03:30-04:00 AM. Bebe agua caliente/infusión o toma frutos secos/queso curado. Si solo tienes tortitas, máximo 1 o 2." },
+                    { time: 7.5, timeStr: "07:30", kind: "meal", title: "Mini-Toma Pre-Cama (Quita-hambre)", macros: "Queso batido / Medio batido + 10g almendras", desc: "Pequeña dosis proteica sin azúcar para que el estómago no te despierte de hambre a las 12:00 del mediodía." },
+                    { time: 15.5, timeStr: "15:30", kind: "meal", title: "Comida Principal al Despertar", macros: "Proteína + Verdura + Hidrato Moderado", desc: "Rompes el ayuno al levantarte a las 15:00 antes de ir al colegio a las 17:00." },
+                    { time: 22.0, timeStr: "22:00", kind: "meal", title: "Cena Sólida Pre-Noche 2", macros: "Carne/Pescado/Huevos + Verdura + Aguacate", desc: "Te dará saciedad sostenida para toda la madrugada sin picos glucémicos." },
+                    { time: 23.15, timeStr: "23:10", kind: "coffee", title: "Café de Primera Hora (23:00)", macros: "1 Café solo/cortado", desc: "Tu único café de la segunda noche." }
+                ]
+            },
+            {
+                day: 7,
+                shortName: "Libre 1 (Saliente)",
+                shiftType: "Saliente / Libre",
+                shiftHours: "Sales a las 07:00 AM",
+                shiftBadgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+                workout: "Entreno A (Día 1/2 - Suave)",
+                workoutTime: "15:00 - 16:30",
+                workoutBool: true,
+                schoolPickup: "Sí (17:00, tras el gym)",
+                schoolBool: true,
+                totalSleep: "5,5h Mañana (07:45-13:30) + Noche 23:00",
+                headline: "EL TRUCO DEL RESUMEN CIRCADIANO: Duerme solo hasta las 13:30 (5,5h). Así entrenas a las 15:00, vas al cole a las 17:00 y a las 23:00 duermes como un tronco.",
+                caffeineLimit: "14:30 h (Al despertar para resetear)",
+                insulinWindow: "A las 13:45 reintroduce carbohidratos y luz natural para cortar la melatonina residual.",
+                blocks: [
+                    { start: 0, end: 7, type: "work", title: "Fin de Noche 2 (00:00 - 07:00)", desc: "Últimas horas de trabajo nocturno del ciclo." },
+                    { start: 7.75, end: 13.5, type: "sleep", title: "Sueño de Transición (5,5 horas)", desc: "07:45 a 13:30. Pon el despertador a las 13:30; si duermes hasta las 17:00 no dormirás por la noche." },
+                    { start: 15, end: 16.5, type: "gym", title: "Entreno A (Día 1 de 2) - RIR 2-3", desc: "15:00 a 16:30. Entreno de bombeo y activación sin ir al fallo nervioso extremo." },
+                    { start: 17, end: 19, type: "kid", title: "Recogida Cole (17:00)", desc: "Tarde normal recuperada con tu hija." },
+                    { start: 23, end: 24, type: "sleep", title: "Sueño Nocturno Normalizado (23:00)", desc: "Caerás rendido a las 23:00 y habrás girado el horario en menos de 16 horas." }
+                ],
+                meals: [
+                    { time: 3.5, timeStr: "03:30", kind: "insulin", title: "Madrugada Limpia (Sin Azúcar)", macros: "Infusión / Agua / Frutos secos", desc: "Mantén la insulina baja hasta salir a las 07:00." },
+                    { time: 7.5, timeStr: "07:30", kind: "meal", title: "Snack Ligero Pre-Cama", macros: "Proteína ligera", desc: "Para dormir del tirón de 07:45 a 13:30." },
+                    { time: 13.75, timeStr: "13:45", kind: "coffee", title: "Comida de Reseteo + Café", macros: "Proteína + Hidratos Complejos + Café", desc: "Al levantarte a las 13:30, sal a que te dé luz natural, come hidratos y toma un café para entrenar a las 15:00." },
+                    { time: 16.65, timeStr: "16:40", kind: "meal", title: "Post-Entreno", macros: "Batido Whey + Fruta", desc: "Antes de recoger a tu hija a las 17:00." },
+                    { time: 21.0, timeStr: "21:00", kind: "meal", title: "Cena Familiar", macros: "Completa y saciante", desc: "Cena normal para acostarte a las 23:00." }
+                ]
+            },
+            {
+                day: 8,
+                shortName: "Libre 2",
+                shiftType: "Libre",
+                shiftHours: "Día 100% Libre",
+                shiftBadgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+                workout: "Entreno B (Día 2/2)",
+                workoutTime: "10:30 - 12:00",
+                workoutBool: true,
+                schoolPickup: "Sí (17:00)",
+                schoolBool: true,
+                totalSleep: "8,5 h (23:00 - 07:30)",
+                headline: "Ya tienes el ritmo circadiano diurno 100% restaurado. Disfruta de un entrenamiento potente por la mañana y toda la tarde libre.",
+                caffeineLimit: "15:30 h",
+                insulinWindow: "Metabolismo diurno óptimo. Carbohidratos repartidos en desayuno y comida.",
+                blocks: [
+                    { start: 0, end: 7.5, type: "sleep", title: "Sueño Nocturno Profundo", desc: "Dormir toda la noche de 23:00 a 07:30 AM." },
+                    { start: 10.5, end: 12, type: "gym", title: "Entreno B (Día 2 de 2)", desc: "10:30 a 12:00. Último entrenamiento de este ciclo de 9 días." },
+                    { start: 17, end: 19, type: "kid", title: "Recogida Cole (17:00)", desc: "Tarde completa libre." },
+                    { start: 23, end: 24, type: "sleep", title: "Dormir (23:00)", desc: "Mantenimiento del horario diurno." }
+                ],
+                meals: [
+                    { time: 8.5, timeStr: "08:30", kind: "coffee", title: "Desayuno Completo + Café", macros: "Huevos/Avena + Fruta", desc: "Energía para entrenar a media mañana." },
+                    { time: 13.5, timeStr: "13:30", kind: "meal", title: "Comida Post-Entreno", macros: "Alta en Proteína + Hidrato", desc: "Comida principal de recuperación." },
+                    { time: 17.5, timeStr: "17:30", kind: "meal", title: "Merienda con la Peque", macros: "Yogur natural / Frutos secos / Fruta", desc: "Tarde familiar." },
+                    { time: 21.0, timeStr: "21:00", kind: "meal", title: "Cena", macros: "Proteína + Verdura", desc: "Cena equilibrada." }
+                ]
+            },
+            {
+                day: 9,
+                shortName: "Libre 3",
+                shiftType: "Libre",
+                shiftHours: "Día 100% Libre",
+                shiftBadgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+                workout: "DESCANSO (Día 3/3)",
+                workoutTime: "Sin gimnasio (Pre-Mañana 1)",
+                workoutBool: false,
+                schoolPickup: "Sí (17:00)",
+                schoolBool: true,
+                totalSleep: "8 h (22:30 - 06:00 del Día 1)",
+                headline: "Día de descanso total deportivo y familiar. Acuéstate a las 22:30 para arrancar mañana el Día 1 (Mañana 1) al 100%.",
+                caffeineLimit: "14:00 h (Para tener sueño a las 22:30)",
+                insulinWindow: "Día de descanso: mantén carbohidratos moderados y deja listos los tuppers de Mañana 1 y 2.",
+                blocks: [
+                    { start: 0, end: 7.5, type: "sleep", title: "Sueño Nocturno", desc: "Hasta las 07:30 AM." },
+                    { start: 17, end: 19, type: "kid", title: "Recogida Cole (17:00)", desc: "Tarde libre con tu hija." },
+                    { start: 22.5, end: 24, type: "sleep", title: "Dormir Temprano (22:30)", desc: "Mañana suena el despertador a las 06:00 AM para empezar Mañana 1." }
+                ],
+                meals: [
+                    { time: 8.5, timeStr: "08:30", kind: "coffee", title: "Desayuno + Café", macros: "Proteína + Grasa saludable", desc: "Desayuno saciante." },
+                    { time: 14.0, timeStr: "14:00", kind: "meal", title: "Comida Principal", macros: "Proteína + Verduras + Arroz/Legumbre", desc: "Aprovecha para dejar preparados los tuppers de los Días 1 y 2." },
+                    { time: 18.0, timeStr: "18:00", kind: "meal", title: "Merienda Ligera", macros: "Proteína / Frutos secos", desc: "Snack de tarde." },
+                    { time: 20.75, timeStr: "20:45", kind: "meal", title: "Cena Temprana", macros: "Proteína + Verdura + Patata cocida", desc: "Cenar antes de las 21:00 te garantiza digestión limpia para dormirte a las 22:30." }
+                ]
+            }
+        ];
+
+        // ============================================================================
+        // ESTADO DE LA APLICACIÓN
+        // ============================================================================
+        let selectedDayIndex = 5; // Por defecto Día 6 (Noche 2 - donde está el usuario ahora mismo a las 4 AM)
+        let activeFilter = 'all';
+        let checkedItems = JSON.parse(localStorage.getItem('biocrono_checks_v1') || '{}');
+
+        // ============================================================================
+        // INICIALIZACIÓN
+        // ============================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initRulerAndGrid();
+            renderDaySelector();
+            selectDay(selectedDayIndex);
+            updateClockAndLine();
+            setInterval(updateClockAndLine, 30000);
+
+            // Inicializar fecha de calculadora a mañana
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('calc-target-date').value = tomorrow.toISOString().split('T')[0];
+            calculateFutureDate();
+
+            // Soporte de teclado (flechas izquierda/derecha)
+            window.addEventListener('keydown', (e) => {
+                if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+                if (e.key === 'ArrowRight') {
+                    selectDay((selectedDayIndex + 1) % 9);
+                } else if (e.key === 'ArrowLeft') {
+                    selectDay((selectedDayIndex - 1 + 9) % 9);
+                }
+            });
+        });
+
+        // ============================================================================
+        // RELOJ EN VIVO Y LÍNEA ROJA DE "AHORA"
+        // ============================================================================
+        function updateClockAndLine() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const mins = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('live-clock').textContent = `${hours}:${mins}`;
+
+            const decimalHour = now.getHours() + now.getMinutes() / 60;
+            const percent = (decimalHour / 24) * 100;
+            const lineEl = document.getElementById('current-time-line');
+            if (lineEl) {
+                lineEl.style.left = `${percent}%`;
+            }
+        }
+
+        // ============================================================================
+        // REGLA DE 24 HORAS Y CUADRÍCULA
+        // ============================================================================
+        function initRulerAndGrid() {
+            const ruler = document.getElementById('timeline-ruler');
+            const grid = document.getElementById('timeline-grid-lines');
+            ruler.innerHTML = '';
+            grid.innerHTML = '';
+
+            for (let h = 0; h <= 24; h++) {
+                // Etiqueta cada 2 horas
+                if (h % 2 === 0) {
+                    const span = document.createElement('span');
+                    span.style.position = 'absolute';
+                    span.style.left = `${(h / 24) * 100}%`;
+                    span.style.transform = h === 0 ? 'translateX(0%)' : (h === 24 ? 'translateX(-100%)' : 'translateX(-50%)');
+                    span.textContent = `${String(h).padStart(2, '0')}h`;
+                    if (h === 17) {
+                        span.className = 'text-pink-400 font-bold';
+                    }
+                    ruler.appendChild(span);
+                }
+
+                // Línea divisoria cada hora
+                if (h < 24) {
+                    const col = document.createElement('div');
+                    col.style.width = `${100 / 24}%`;
+                    col.className = `h-full border-r ${h === 16 ? 'border-pink-500/40' : 'border-slate-800/60'}`;
+                    grid.appendChild(col);
+                }
+            }
+        }
+
+        // ============================================================================
+        // BOTONERA DE LOS 9 DÍAS DEL CICLO
+        // ============================================================================
+        function renderDaySelector() {
+            const container = document.getElementById('day-selector-grid');
+            container.innerHTML = '';
+
+            cycleData.forEach((d, idx) => {
+                const isSelected = idx === selectedDayIndex;
+                const btn = document.createElement('button');
+                btn.onclick = () => selectDay(idx);
+                btn.className = `text-left p-2.5 rounded-xl border transition-all flex flex-col justify-between ${
+                    isSelected
+                        ? 'bg-slate-800/95 border-sky-400 day-card-active'
+                        : 'bg-slate-900/75 border-slate-800/90 hover:bg-slate-800/60 hover:border-slate-700'
+                }`;
+
+                const gymTag = d.workoutBool
+                    ? `<span class="text-[10px] font-bold text-emerald-400 flex items-center gap-1"><i class="ph-fill ph-barbell"></i> ${d.workout.split(' ')[1]}</span>`
+                    : `<span class="text-[10px] font-medium text-slate-500">Descanso</span>`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider ${isSelected ? 'text-sky-400' : 'text-slate-400'}">Día ${d.day}</span>
+                        ${d.schoolBool ? '<span title="Recogida Cole 17:00" class="w-2 h-2 rounded-full bg-pink-500"></span>' : ''}
+                    </div>
+                    <div class="text-xs font-bold text-white truncate">${d.shortName}</div>
+                    <div class="mt-1.5 flex items-center justify-between">
+                        ${gymTag}
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // ============================================================================
+        // SELECCIONAR UN DÍA Y ACTUALIZAR TODA LA INTERFAZ
+        // ============================================================================
+        function selectDay(index) {
+            selectedDayIndex = index;
+            const dayObj = cycleData[index];
+
+            renderDaySelector();
+            renderSummaryBanner(dayObj);
+            renderTimeline(dayObj);
+            renderStepByStep(dayObj);
+            renderMetabolicProtocol(dayObj);
+        }
+
+        // ============================================================================
+        // BANNER RESUMEN DEL DÍA
+        // ============================================================================
+        function renderSummaryBanner(d) {
+            const banner = document.getElementById('day-summary-banner');
+            banner.innerHTML = `
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-sky-500 text-slate-950">DÍA ${d.day} DE 9</span>
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${d.shiftBadgeClass}">${d.shortName} (${d.shiftHours})</span>
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${
+                                d.workoutBool
+                                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                            }">
+                                ${d.workoutBool ? '💪 ' + d.workout + ' · ' + d.workoutTime : '🧘 ' + d.workout}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${
+                                d.schoolBool
+                                    ? 'bg-pink-500/20 text-pink-300 border-pink-500/40'
+                                    : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                            }">
+                                🎒 Cole 17:00: ${d.schoolPickup}
+                            </span>
+                        </div>
+                        <p class="text-sm sm:text-base font-medium text-slate-200 pt-1">${d.headline}</p>
+                    </div>
+
+                    <div class="flex sm:items-center gap-3 shrink-0 bg-slate-950/80 border border-slate-800/90 px-4 py-2.5 rounded-xl">
+                        <i class="ph-duotone ph-bed text-2xl text-indigo-400"></i>
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sueño Total Día ${d.day}</div>
+                            <div class="text-xs sm:text-sm font-bold text-white">${d.totalSleep}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // RENDERIZAR BARRA DE LÍNEA DE TIEMPO 24H Y COMIDAS
+        // ============================================================================
+        function renderTimeline(d) {
+            const blocksLayer = document.getElementById('timeline-blocks-layer');
+            const mealsLayer = document.getElementById('timeline-meals-layer');
+            blocksLayer.innerHTML = '';
+            mealsLayer.innerHTML = '';
+
+            const typeStyles = {
+                sleep: {
+                    bg: 'bg-gradient-to-r from-indigo-600/90 to-indigo-500/90 border-indigo-400/50 text-white',
+                    icon: 'ph-fill ph-moon-stars',
+                    badge: 'Bloque de Sueño'
+                },
+                work: {
+                    bg: 'bg-gradient-to-r from-amber-600/90 to-orange-500/90 border-amber-400/50 text-white',
+                    icon: 'ph-fill ph-briefcase',
+                    badge: 'Turno de Trabajo'
+                },
+                gym: {
+                    bg: 'bg-gradient-to-r from-emerald-600/95 to-teal-500/95 border-emerald-300/60 text-white',
+                    icon: 'ph-fill ph-barbell',
+                    badge: 'Entrenamiento (2 Sí / 1 No)'
+                },
+                kid: {
+                    bg: 'bg-gradient-to-r from-pink-600/90 to-rose-500/90 border-pink-300/60 text-white',
+                    icon: 'ph-fill ph-backpack',
+                    badge: 'Recogida Cole 17:00'
+                }
+            };
+
+            // Dibujar bloques de actividades
+            d.blocks.forEach((b) => {
+                const leftPct = (b.start / 24) * 100;
+                const widthPct = ((b.end - b.start) / 24) * 100;
+                const st = typeStyles[b.type];
+
+                const el = document.createElement('div');
+                el.style.left = `${leftPct}%`;
+                el.style.width = `${widthPct}%`;
+                el.className = `timeline-block absolute top-1.5 bottom-1.5 rounded-lg border px-2 flex items-center gap-1.5 cursor-pointer overflow-hidden shadow-md ${st.bg}`;
+
+                const timeLabel = `${formatDecimalHour(b.start)} - ${formatDecimalHour(b.end)}`;
+                el.innerHTML = `
+                    <i class="${st.icon} text-sm shrink-0"></i>
+                    <div class="truncate leading-tight">
+                        <div class="text-[11px] font-bold truncate">${b.title}</div>
+                        <div class="text-[9px] opacity-85 font-mono">${timeLabel}</div>
+                    </div>
+                `;
+
+                el.onmouseenter = () => updateInspector(timeLabel, b.title, b.desc, st.badge, st.icon);
+                el.onclick = () => updateInspector(timeLabel, b.title, b.desc, st.badge, st.icon);
+                blocksLayer.appendChild(el);
+            });
+
+            // Dibujar iconos de comidas / café / ventana de insulina
+            d.meals.forEach((m) => {
+                const leftPct = (m.time / 24) * 100;
+                const btn = document.createElement('button');
+                btn.style.left = `${leftPct}%`;
+                btn.className = `absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-7 h-7 rounded-full flex items-center justify-center border shadow-md transition-transform hover:scale-125 z-20 ${
+                    m.kind === 'coffee'
+                        ? 'bg-amber-950 border-amber-400 text-amber-300'
+                        : m.kind === 'insulin'
+                        ? 'bg-indigo-950 border-cyan-400 text-cyan-300'
+                        : 'bg-cyan-950 border-cyan-400 text-cyan-300'
+                }`;
+
+                const iconClass = m.kind === 'coffee'
+                    ? 'ph-fill ph-coffee'
+                    : m.kind === 'insulin'
+                    ? 'ph-fill ph-shield-warning'
+                    : 'ph-fill ph-fork-knife';
+
+                btn.innerHTML = `<i class="${iconClass} text-xs"></i>`;
+                btn.onmouseenter = () => updateInspector(m.timeStr, `${m.title} (${m.macros})`, m.desc, 'Crononutrición', iconClass);
+                btn.onclick = () => updateInspector(m.timeStr, `${m.title} (${m.macros})`, m.desc, 'Crononutrición', iconClass);
+
+                mealsLayer.appendChild(btn);
+            });
+
+            // Mostrar el primer bloque en el inspector por defecto
+            if (d.blocks.length > 0) {
+                const first = d.blocks[0];
+                updateInspector(
+                    `${formatDecimalHour(first.start)} - ${formatDecimalHour(first.end)}`,
+                    first.title,
+                    first.desc,
+                    `Día ${d.day} · ${d.shortName}`,
+                    'ph-bold ph-info'
+                );
+            }
+        }
+
+        function updateInspector(time, title, desc, badge, iconClass) {
+            document.getElementById('inspector-time').textContent = time;
+            document.getElementById('inspector-title').textContent = title;
+            document.getElementById('inspector-desc').textContent = desc;
+            document.getElementById('inspector-badge').textContent = badge;
+            document.getElementById('inspector-icon').innerHTML = `<i class="${iconClass} text-xl"></i>`;
+        }
+
+        // ============================================================================
+        // AGENDA CRONOLÓGICA PASO A PASO
+        // ============================================================================
+        function setFilter(filter) {
+            activeFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className = 'filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-500 text-white transition';
+            }
+            renderStepByStep(cycleData[selectedDayIndex]);
+        }
+
+        function renderStepByStep(d) {
+            const list = document.getElementById('step-by-step-list');
+            list.innerHTML = '';
+
+            // Unificar bloques y comidas ordenados por hora de inicio
+            const combined = [];
+
+            d.blocks.forEach((b, idx) => {
+                combined.push({
+                    id: `d${d.day}_b${idx}`,
+                    sortTime: b.start,
+                    timeLabel: `${formatDecimalHour(b.start)} - ${formatDecimalHour(b.end)}`,
+                    category: b.type,
+                    title: b.title,
+                    subtitle: b.type === 'gym' ? d.workout : (b.type === 'work' ? d.shortName : ''),
+                    desc: b.desc
+                });
+            });
+
+            d.meals.forEach((m, idx) => {
+                combined.push({
+                    id: `d${d.day}_m${idx}`,
+                    sortTime: m.time,
+                    timeLabel: m.timeStr,
+                    category: 'meal',
+                    mealKind: m.kind,
+                    title: m.title,
+                    subtitle: m.macros,
+                    desc: m.desc
+                });
+            });
+
+            combined.sort((a, b) => a.sortTime - b.sortTime);
+
+            const filtered = combined.filter(item => {
+                if (activeFilter === 'all') return true;
+                return item.category === activeFilter;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">No hay eventos de este tipo en el Día ${d.day}.</div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const isChecked = !!checkedItems[item.id];
+                const badgeConfig = getCategoryBadge(item.category, item.mealKind);
+
+                const row = document.createElement('div');
+                row.className = `p-3.5 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
+                    isChecked
+                        ? 'bg-slate-950/50 border-slate-800/50 opacity-55'
+                        : 'bg-slate-950/90 border-slate-800 hover:border-slate-700'
+                }`;
+                row.onclick = () => toggleCheckItem(item.id);
+
+                row.innerHTML = `
+                    <button class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                        isChecked ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-600 hover:border-sky-400'
+                    }">
+                        ${isChecked ? '<i class="ph-bold ph-check text-xs"></i>' : ''}
+                    </button>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-mono font-bold text-white bg-slate-800 px-2 py-0.5 rounded">${item.timeLabel}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${badgeConfig.cls}">
+                                <i class="${badgeConfig.icon} mr-1"></i>${badgeConfig.label}
+                            </span>
+                            ${item.subtitle ? `<span class="text-[11px] text-sky-400 font-medium">${item.subtitle}</span>` : ''}
+                        </div>
+                        <h4 class="text-sm font-bold text-white mt-1 ${isChecked ? 'line-through text-slate-400' : ''}">${item.title}</h4>
+                        <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">${item.desc}</p>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function getCategoryBadge(cat, mealKind) {
+            if (cat === 'sleep') return { label: 'Sueño', cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30', icon: 'ph-fill ph-moon' };
+            if (cat === 'work') return { label: 'Trabajo', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30', icon: 'ph-fill ph-briefcase' };
+            if (cat === 'gym') return { label: 'Entreno', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', icon: 'ph-fill ph-barbell' };
+            if (cat === 'kid') return { label: 'Cole 17:00', cls: 'bg-pink-500/15 text-pink-300 border-pink-500/30', icon: 'ph-fill ph-backpack' };
+            if (mealKind === 'coffee') return { label: 'Cafeína', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40', icon: 'ph-fill ph-coffee' };
+            if (mealKind === 'insulin') return { label: 'Control Insulina', cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40', icon: 'ph-fill ph-shield-check' };
+            return { label: 'Nutrición', cls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30', icon: 'ph-fill ph-fork-knife' };
+        }
+
+        function toggleCheckItem(id) {
+            checkedItems[id] = !checkedItems[id];
+            localStorage.setItem('biocrono_checks_v1', JSON.stringify(checkedItems));
+            renderStepByStep(cycleData[selectedDayIndex]);
+        }
+
+        function resetCurrentDayChecks() {
+            const d = cycleData[selectedDayIndex];
+            Object.keys(checkedItems).forEach(k => {
+                if (k.startsWith(`d${d.day}_`)) delete checkedItems[k];
+            });
+            localStorage.setItem('biocrono_checks_v1', JSON.stringify(checkedItems));
+            renderStepByStep(d);
+        }
+
+        // ============================================================================
+        // PROTOCOLO DE INSULINA Y CAFEÍNA DEL DÍA
+        // ============================================================================
+        function renderMetabolicProtocol(d) {
+            const box = document.getElementById('metabolic-protocol-box');
+            box.innerHTML = `
+                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
+                        <i class="ph-bold ph-coffee"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-bold uppercase text-amber-400">Hora Límite de Cafeína (Día ${d.day})</div>
+                        <div class="text-sm font-bold text-white">${d.caffeineLimit}</div>
+                        <p class="text-xs text-slate-400 mt-0.5">Respeta las 8 horas de margen antes de tu próximo bloque de sueño principal para no fragmentar el sueño profundo.</p>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5">
+                        <i class="ph-bold ph-chart-line-down"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-bold uppercase text-cyan-400">Gestión de Glucosa e Insulina</div>
+                        <p class="text-xs text-slate-200 mt-0.5 leading-relaxed">${d.insulinWindow}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // CALCULADORA DE FECHA FUTURA EN EL CICLO DE 9 DÍAS
+        // ============================================================================
+        function calculateFutureDate() {
+            const currentCycleDay = parseInt(document.getElementById('calc-current-cycle-day').value, 10);
+            const targetDateInput = document.getElementById('calc-target-date').value;
+            const resBox = document.getElementById('calc-result-box');
+
+            if (!targetDateInput) return;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const parts = targetDateInput.split('-');
+            const target = new Date(parts[0], parts[1] - 1, parts[2]);
+            target.setHours(0, 0, 0, 0);
+
+            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+            let targetCycleIndex = ((currentCycleDay - 1 + diffDays) % 9 + 9) % 9;
+            const targetDayObj = cycleData[targetCycleIndex];
+
+            resBox.innerHTML = `
+                <div>
+                    <div class="text-[11px] text-slate-400">Ese día estarás en el:</div>
+                    <div class="text-sm font-extrabold text-white mt-0.5">
+                        Día ${targetDayObj.day}: ${targetDayObj.shortName}
+                    </div>
+                    <div class="text-xs text-emerald-400 font-medium mt-0.5">
+                        ${targetDayObj.workout} · Cole 17:00: ${targetDayObj.schoolBool ? 'Sí' : 'No (en turno)'}
+                    </div>
+                </div>
+                <button onclick="selectDay(${targetCycleIndex})" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shrink-0 transition">
+                    Ver ese día
+                </button>
+            `;
+        }
+
+        // ============================================================================
+        // MODAL COMPARATIVO DE LOS 9 DÍAS
+        // ============================================================================
+        function toggleFullMatrixModal() {
+            const modal = document.getElementById('full-matrix-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                renderFullMatrixContent();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function renderFullMatrixContent() {
+            const container = document.getElementById('full-matrix-content');
+            container.innerHTML = '';
+
+            cycleData.forEach((d, idx) => {
+                const row = document.createElement('div');
+                row.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition cursor-pointer';
+                row.onclick = () => {
+                    selectDay(idx);
+                    toggleFullMatrixModal();
+                };
+
+                let miniBlocksHtml = '';
+                const colorMap = {
+                    sleep: 'bg-indigo-500',
+                    work: 'bg-amber-500',
+                    gym: 'bg-emerald-500',
+                    kid: 'bg-pink-500'
+                };
+
+                d.blocks.forEach(b => {
+                    const left = (b.start / 24) * 100;
+                    const width = ((b.end - b.start) / 24) * 100;
+                    miniBlocksHtml += `<div style="left:${left}%;width:${width}%" class="absolute top-1 bottom-1 rounded ${colorMap[b.type]}" title="${b.title}"></div>`;
+                });
+
+                row.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-12 items-center gap-3">
+                        <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-2">
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-sky-400">Día ${d.day}</span>
+                            <span class="text-xs font-bold text-white">${d.shortName}</span>
+                            <span class="text-[11px] font-semibold ${d.workoutBool ? 'text-emerald-400' : 'text-slate-500'}">
+                                (${d.workoutBool ? d.workout.split(' ')[0] + ' ' + d.workout.split(' ')[1] : 'Descanso'})
+                            </span>
+                        </div>
+                        <div class="md:col-span-7 relative h-7 rounded-lg bg-slate-900 border border-slate-800 overflow-hidden">
+                            ${miniBlocksHtml}
+                        </div>
+                        <div class="md:col-span-2 text-right text-[11px] text-slate-400">
+                            ${d.schoolBool ? '🎒 Cole 17:00' : '🏭 En turno'}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Utilidad para formatear hora decimal (ej. 15.25 -> "15:15")
+        function formatDecimalHour(dec) {
+            const h = Math.floor(dec);
+            const m = Math.round((dec - h) * 60);
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
