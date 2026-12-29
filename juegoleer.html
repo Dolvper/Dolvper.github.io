@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daniella aprende a leer</title>
+<meta name="claude:search" content="Juego para aprender a leer en español. Se lee una palabra con sílabas de colores y se elige su dibujo entre cuatro. Tiene seis niveles, en mayúsculas o minúsculas, y felicita con voz.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Fredoka',ui-rounded,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,#e0f2fe 0%,#fef3c7 50%,#fce7f3 100%);color:#1e293b;overflow-x:hidden}
+main{max-width:520px;margin:auto;padding:16px 14px 28px;text-align:center}
+.fila{display:flex;gap:10px;margin-bottom:12px}
+button{font:inherit;font-weight:800;color:#1e293b;background:#fff;border:4px solid #1e293b;border-radius:22px;cursor:pointer;flex:1;min-height:54px;box-shadow:0 5px 0 #1e293b;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #1e293b}
+#modos button:first-child{background:#7dd3fc}
+#modos button:last-child{background:#fda4af}
+#niveles button{background:#fef08a;border-radius:18px}
+button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;outline-offset:-8px}
+#cuenta{display:inline-block;background:#fff;border:3px solid #1e293b;border-radius:999px;padding:4px 16px;font-weight:800;box-shadow:0 3px 0 #1e293b;margin:4px 0 12px}
+#palabra{font-size:clamp(58px,18vw,92px);font-weight:800;letter-spacing:2px;background:rgba(255,255,255,.95);border:4px solid #1e293b;border-radius:2.5rem;box-shadow:0 10px 0 #1e293b;padding:20px 6px;margin:8px 0 18px;white-space:nowrap}
+#palabra span:first-child{color:#ef4444;text-shadow:0 3px 0 rgba(30,41,59,.18)}
+#palabra span:nth-child(2){color:#3b82f6;text-shadow:0 3px 0 rgba(30,41,59,.18)}
+#palabra i{color:#cbd5e1;font-style:normal}
+#dibujos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#dibujos button{height:142px;font-size:80px;line-height:1;background:#fff;border-radius:2rem;box-shadow:0 8px 0 #1e293b}
+#dibujos button:nth-child(1){background:#eff6ff}#dibujos button:nth-child(2){background:#fdf2f8}
+#dibujos button:nth-child(3){background:#fefce8}#dibujos button:nth-child(4){background:#f0fdf4}
+#dibujos svg{width:116px;height:116px;vertical-align:middle;filter:drop-shadow(0 5px 0 rgba(30,41,59,.18))}
+#dibujos .bien{background:#bbf7d0!important;border-color:#15803d;box-shadow:0 8px 0 #15803d,0 0 0 8px rgba(34,197,94,.3)}
+#dibujos .mal{opacity:.3;box-shadow:0 2px 0 #1e293b}
+#msg{font-size:27px;font-weight:800;min-height:70px;margin:18px 0 12px;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+#otra{background:#c084fc;color:#fff}
+#sig{background:#34d399;font-size:20px}
+#aviso{background:#fff;border:3px solid #1e293b;border-radius:18px;padding:10px;box-shadow:0 4px 0 #1e293b;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<div class="fila" id="modos"><button data-m="0">MAYÚSCULAS</button><button data-m="1">minúsculas</button></div>
+<div class="fila" id="niveles"></div>
+<div id="cuenta"></div>
+<div id="palabra" aria-live="polite"></div>
+<div id="dibujos"></div>
+<div id="msg" role="status"></div>
+<div class="fila"><button id="otra" hidden>Repetir voz</button><button id="sig" hidden></button></div>
+<p id="aviso" hidden>Aquí no suena la voz. Abre el enlace en Chrome o Safari y sube el volumen.</p>
+</main>
+<script>
+const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const e=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`;
+const r=(x,y,w,h,f,q=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"/>`;
+const p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const l=(d,k="#333",w=4)=>`<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const K="#222",W="#fff",PIEL="#f4c28f",CAFE="#8d5524",R="#e53935",V="#43a047",A="#1e88e5",Y="#fdd835",N_="#fb8c00",G="#9e9e9e";
+const ojos=(y=48,d=12)=>c(50-d,y,4,K)+c(50+d,y,4,K);
+const boca=(y=65)=>l(`M39 ${y}q11 10 22 0`);
+const cara=(atras,delante="")=>atras+c(50,54,30,PIEL)+ojos(52)+boca()+delante;
+const ART={
+MAMÁ:cara(p("M14 92Q8 12 50 12t36 80z",CAFE),p("M20 48q4-26 30-26t30 26Q55 45 45 30 38 45 20 48z",CAFE)+c(19,66,4,R)+c(81,66,4,R)),
+PAPÁ:cara("",p("M20 48q0-28 30-28t30 28Q65 32 50 34T20 48z",K)+l("M37 62q7-6 13 0 6-6 13 0",K,5)),
+MAPA:p("M6 20l29-8 30 10 29-9v66l-29 9-30-10-29 8z","#f7e3a1")+l("M35 12v66M65 22v66","#c9a94f",2)+p("M12 35q15-12 20 5t-15 15z",V)+p("M55 40q18-8 30 8t-18 18z",V)+l("M20 70q20-25 35-5t25-30",R,3),
+PIPA:p("M10 40h34v18q0 20-17 20T10 58z",CAFE)+l("M40 62q22 8 50-22","#5d3413",10),
+PALA:l("M50 10v48M38 10h24",CAFE,8)+p("M30 54h40v18q-4 18-20 24-16-6-20-24z",G),
+PEPE:cara("",p("M20 46q2-30 32-28t28 28z",CAFE)+r(18,30,64,10,A,5)+p("M26 32q4-24 24-24t24 24z",A)),
+MIMO:cara("",r(32,12,36,16,K)+r(20,25,60,6,K)+l("M38 40v24M62 40v24",K,2)+c(50,59,5,R)),
+PUMA:c(24,26,13,"#c68e4e")+c(76,26,13,"#c68e4e")+c(50,52,34,"#c68e4e")+e(50,66,20,15,"#f3dfc0")+ojos(44,14)+p("M43 58h14l-7 8z",K)+l("M50 66v7M38 74q12 6 24 0",K,2)+l("M30 66L8 62M30 72L10 78M70 66l22-4M70 72l20 6",K,1),
+SAPO:e(50,62,40,28,V)+c(30,34,14,V)+c(70,34,14,V)+c(30,32,8,W)+c(70,32,8,W)+c(30,33,4,K)+c(70,33,4,K)+l("M26 62q24 18 48 0")+e(20,88,14,6,V)+e(80,88,14,6,V),
+SOPA:l("M36 34q-8-9 0-18M52 34q-8-9 0-18M68 34q-8-9 0-18",G)+e(50,50,42,10,N_)+p("M8 50q4 40 42 40t42-40q-42 18-84 0z",A)+l("M70 50l22-28",G,6),
+BOTE:p("M8 64h84L76 86H24z",CAFE)+l("M50 64V8",K)+p("M54 12l32 44H54z",R)+p("M46 22L18 56h28z",Y)+l("M4 92q12-8 23 0t23 0 23 0 23 0",A),
+MESA:r(6,34,88,13,"#a9682f")+r(14,47,10,42,"#a9682f")+r(76,47,10,42,"#a9682f"),
+MISA:r(22,46,56,46,"#e8d3a8")+p("M16 48L50 22l34 26z",R)+l("M50 22V4M41 11h18",CAFE,5)+p("M39 92V74q11-18 22 0v18z",CAFE)+c(50,48,7,A),
+LUNA:r(0,0,100,100,"#223a70",12)+p("M60 12a40 40 0 1 0 28 62A34 34 0 0 1 60 12z",Y)+c(78,24,4,W)+c(88,46,3,W),
+PATO:e(46,66,36,22,Y)+c(66,36,19,Y)+p("M80 34l18 6-17 8z",N_)+c(71,31,4,K)+p("M28 60q18-10 30 6-18 14-30-6z","#f9a825")+l("M4 90q12-8 23 0t23 0 23 0 23 0",A),
+GATO:p("M18 52L16 8l30 20zM82 52l2-44-30 20z",N_)+c(50,56,34,N_)+ojos(50,14)+p("M44 62h12l-6 7z","#e91e63")+l("M50 69q-6 9-12 2M50 69q6 9 12 2",K,2)+l("M28 66L6 60M28 72L8 80M72 66l22-6M72 72l20 8",K,2),
+CASA:r(20,44,60,48,Y)+p("M10 48L50 12l40 36z",R)+r(42,66,18,26,CAFE)+r(26,54,13,13,A)+r(63,54,13,13,A),
+DEDO:r(40,8,18,56,PIEL,9)+r(28,48,48,42,PIEL,14)+l("M58 52v14M68 54v14M40 66q14-2 14 10",CAFE,3)+r(44,11,10,12,"#ffd9d0",5),
+LOBO:p("M16 50L20 6l24 24h12L80 6l4 44-34 46z","#78909c")+p("M30 56l20 40 20-40-20-10z","#eceff1")+ojos(44,16)+c(50,80,7,K),
+VACA:l("M28 26q-14-4-12-18M72 26q14-4 12-18",CAFE,7)+e(16,38,14,8,W)+e(84,38,14,8,K)+e(50,48,28,32,W)+p("M54 18q26 4 22 32-22 4-22-32z",K)+e(50,74,28,18,"#f48fb1")+ojos(44,12)+c(40,74,4,K)+c(60,74,4,K),
+BRAZO:p("M6 62q22-22 42-4l12-2V26h22v40q-6 24-34 22-24 14-42 2z",PIEL)+r(56,10,30,24,PIEL,11)+l("M24 64q14-12 28 0M62 20h18",CAFE,3),
+CHICA:cara(c(16,50,13,N_)+c(84,50,13,N_),p("M20 50q0-32 30-32t30 32Q55 48 50 30 42 48 20 50z",N_)+p("M50 14l-16-9v18zM50 14l16-9v18z",R)),
+FRESA:p("M50 94Q10 62 16 38q12-22 34-8 22-14 34 8 6 24-34 56z",R)+p("M50 30L24 24l18-6 8-14 8 14 18 6z",V)+[[32,45],[50,42],[68,45],[40,60],[60,60],[50,76]].map(a=>c(a[0],a[1],3,Y)).join(""),
+PLATO:c(50,50,44,"#90caf9")+c(50,50,36,W)+c(50,50,23,"#e3f2fd"),
+LLAVE:c(26,50,20,Y)+c(26,50,8,W)+l("M46 50h46M74 50v18M90 50v14","#f9a825",10),
+GLOBO:e(50,38,28,34,R)+p("M50 70l-7 9h14z",R)+l("M50 79q-12 8 0 14t0 6",K,2)+e(39,26,6,10,"#ff8a80"),
+TIGRE:c(22,26,13,N_)+c(78,26,13,N_)+c(50,54,36,N_)+e(50,70,22,16,W)+l("M50 20v16M36 23l6 13M64 23l-6 13M16 50l16 4M18 66l14-2M84 50l-16 4M82 66l-14-2",K,5)+ojos(48)+p("M42 62h16l-8 9z",K),
+QUESO:p("M6 46L70 20q24 8 24 26z","#ffeb3b")+r(6,46,88,34,"#fbc02d")+c(26,62,7,"#c49000")+c(52,70,5,"#c49000")+c(74,58,8,"#c49000"),
+LIBRO:r(18,10,64,80,R,6)+r(24,76,58,10,W)+l("M30 14v60","#b71c1c")+r(40,26,32,18,Y),
+PIÑA:p("M50 34L26 4l18 14 6-16 6 16L74 4z",V)+e(50,63,27,33,"#ffb300")+l("M30 46l38 42M24 62l26 30M44 33l31 34M70 46L32 88M76 62L50 92M56 33L25 66",CAFE,2)
+};
+// sílabas
+const N=[
+["MA-MÁ","PA-PÁ","MA-PA","PI-PA","PA-LA"],
+["PE-PE","MI-MO","PU-MA","SA-PO","SO-PA"],
+["BO-TE","ME-SA","MI-SA","LU-NA","PA-TO"],
+["GA-TO","CA-SA","DE-DO","LO-BO","VA-CA"],
+["BRA-ZO","CHI-CA","FRE-SA","PLA-TO","LLA-VE"],
+["GLO-BO","TI-GRE","QUE-SO","LI-BRO","PI-ÑA"]].map(v=>v.map(w=>[w,`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[w.replace("-","")]}</svg>`]));
+const TODAS=N.flat(),$=id=>document.getElementById(id);
+let n=0,i=0,min=0,orden=[],frase="",listo=false;
+try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0}catch(e){}
+const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min}))}catch(e){}};
+const mezcla=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+const txt=s=>min?s.toLowerCase():s;
+let audio;
+function campana(){try{audio=audio||new AudioContext();audio.resume();[523,659,784].forEach((f,k)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+k*.13;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3)})}catch(e){}}
+const sinVoz=()=>$("aviso").hidden=false;
+function habla(t){
+ if(!window.speechSynthesis)return sinVoz();
+ try{speechSynthesis.cancel();speechSynthesis.resume();const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=.85;
+ const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith("es"));if(v){u.voice=v;u.lang=v.lang}
+ let ok=false;u.onstart=()=>{ok=true;$("aviso").hidden=true};u.onerror=x=>{if(!["interrupted","canceled"].includes(x.error))sinVoz()};
+ speechSynthesis.speak(u);clearTimeout(habla.t);habla.t=setTimeout(()=>{if(!ok)sinVoz()},2500)}catch(e){sinVoz()}
+}
+function marca(){
+ document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.m===min));
+ [...$("niveles").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===n));
+}
+function pintaPalabra(){$("palabra").innerHTML=orden[i][0].split("-").map(s=>`<span>${txt(s)}</span>`).join("")}
+function pinta(){
+ listo=false;marca();
+ const p=orden[i];
+ $("cuenta").textContent=`Nivel ${n+1}, palabra ${i+1} de ${orden.length}`;
+ pintaPalabra();
+ $("msg").textContent="¿Qué dibujo es?";
+ $("otra").hidden=$("sig").hidden=true;
+ const caja=$("dibujos");caja.innerHTML="";
+ mezcla([p,...mezcla(TODAS.filter(x=>x!==p)).slice(0,3)]).forEach((o,k)=>{
+  const b=document.createElement("button");b.innerHTML=o[1];
+  b.setAttribute("aria-label","Dibujo "+(k+1));
+  b.onclick=()=>elige(b,o===p);caja.appendChild(b)});
+}
+function elige(b,ok){
+ if(listo)return;
+ if(!ok){b.classList.add("mal");b.disabled=true;$("msg").textContent="Casi. ¡Prueba otra vez!";habla("Prueba otra vez");return}
+ listo=true;b.classList.add("bien");campana();
+ const palabra=orden[i][0].replace("-","").toLowerCase();
+ frase=`Muy bien Daniella, la palabra es ${palabra}`;
+ $("msg").textContent=`¡Muy bien Daniella! La palabra es ${txt(palabra.toUpperCase())}`;
+ habla(frase);
+ $("otra").hidden=$("sig").hidden=false;
+ $("sig").textContent=i<orden.length-1?"Siguiente":n<N.length-1?"Siguiente nivel ⭐":"Volver a empezar 🏆";
+}
+function nivel(k){n=k;i=0;orden=mezcla(N[n]);guarda();pinta()}
+N.forEach((_,k)=>{const b=document.createElement("button");b.textContent=k+1;b.setAttribute("aria-label","Nivel "+(k+1));b.onclick=()=>nivel(k);$("niveles").appendChild(b)});
+$("modos").onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;min=+m;guarda();marca();pintaPalabra();if(listo)$("msg").textContent=`¡Muy bien Daniella! La palabra es ${txt(orden[i][0].replace("-",""))}`};
+$("otra").onclick=()=>habla(frase);
+$("sig").onclick=()=>{if(i<orden.length-1){i++;pinta()}else nivel((n+1)%N.length)};
+nivel(n);
+</script>
+</body>
+</html>
