@@ -45,7 +45,7 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 #premio{position:fixed;inset:0;background:rgba(30,41,59,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:18px}
 #premio[hidden]{display:none}
 #premio .caja{background:#fff;border:4px solid #1e293b;border-radius:2.5rem;box-shadow:0 12px 0 #1e293b;max-width:380px;width:100%;padding:26px;text-align:center}
-#premio .emoji{font-size:92px;line-height:1.1}
+#premio .emoji svg{width:130px;height:130px}.cromo .e svg{width:58px;height:58px}
 #premio h2{margin:8px 0;font-size:34px}
 #premio button{background:#34d399;font-size:21px;padding:12px}
 #selector,#album{position:fixed;inset:0;background:linear-gradient(135deg,#e0f2fe,#fef3c7 50%,#fce7f3);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
@@ -75,10 +75,11 @@ a.boton{display:block;width:100%;margin:12px 0;padding:16px;font-size:23px;borde
 <p id="aviso" hidden>Aquí no suena la voz. Abre el enlace en Chrome o Safari y sube el volumen.</p>
 </main>
 <canvas id="confeti"></canvas>
-<div id="selector"><div class="tarjeta"><div style="font-size:64px">🎮📖</div><h1>¡A jugar, Daniella!</h1><p>Elige un juego</p>
+<div id="selector"><div class="tarjeta"><div style="font-size:64px">🎮📖</div><h1 id="saludo">¡A jugar!</h1><p>Elige un juego</p>
+<label style="font-weight:800">Nombre del niño/a<br><input id="nombre" maxlength="20" style="font:inherit;font-weight:800;text-align:center;border:3px solid #1e293b;border-radius:16px;padding:10px;width:100%;margin:6px 0 4px" placeholder="Daniella"></label>
 <button id="j-mayus">📖 Leer en MAYÚSCULAS</button>
 <button id="j-minus">📖 Leer en minúsculas</button>
-<a class="boton" href="juego.html">🌟 Súper Aventura</a>
+<a class="boton" href="juego.html">👋 ¡HOLA! / HELLO!</a>
 <button id="j-album">📒 Mi álbum de cromos</button></div></div>
 <div id="album" hidden><div class="tarjeta"><h1>📒 Mi álbum</h1><p id="album-texto"></p><div id="album-grid"></div><button id="album-ok" style="background:#34d399">Volver ⭐</button></div></div>
 <div id="premio" hidden><div class="caja"><div class="emoji" id="premio-emoji">🏆</div><h2 id="premio-titulo">¡Nivel superado!</h2><p id="premio-texto"></p><button id="premio-ok">¡A seguir! ⭐</button></div></div>
@@ -122,6 +123,16 @@ GLOBO:e(50,38,28,34,R)+p("M50 70l-7 9h14z",R)+l("M50 79q-12 8 0 14t0 6",K,2)+e(3
 TIGRE:c(22,26,13,N_)+c(78,26,13,N_)+c(50,54,36,N_)+e(50,70,22,16,W)+l("M50 20v16M36 23l6 13M64 23l-6 13M16 50l16 4M18 66l14-2M84 50l-16 4M82 66l-14-2",K,5)+ojos(48)+p("M42 62h16l-8 9z",K),
 QUESO:p("M6 46L70 20q24 8 24 26z","#ffeb3b")+r(6,46,88,34,"#fbc02d")+c(26,62,7,"#c49000")+c(52,70,5,"#c49000")+c(74,58,8,"#c49000"),
 LIBRO:r(18,10,64,80,R,6)+r(24,76,58,10,W)+l("M30 14v60","#b71c1c")+r(40,26,32,18,Y),
+PELOTA:c(50,50,42,W)+p("M50 32l17 12-6 20H39l-6-20z",K)+l("M50 32V10M67 44l20-7M61 64l13 17M39 64L26 81M33 44L13 37",K,4),
+CAMISA:p("M35 14h30l22 18-14 14V88H27V46L13 32z",A)+p("M35 14q15 14 30 0l-6 12q-9 6-18 0z","#0d47a1")+l("M27 62h46M27 76h46",W,4),
+ZAPATO:p("M8 66q22 2 34-16l8-12q10 14 24 18l18 6v16H8z",R)+r(6,76,88,12,W,5)+l("M48 44l10 8M40 54l10 8",W,5),
+MANZANA:p("M50 34q-24-16-36 8Q6 68 28 88q10 8 22 0 12 8 22 0 22-20 14-46-12-24-36-8z",R)+l("M50 32q0-16 8-24",CAFE,6)+p("M58 10q22-8 28 8-16 12-28-8z",V)+e(34,54,7,14,"#ff8a80"),
+PLÁTANO:p("M22 16q-6 52 42 66 18 6 30-6Q58 78 38 54 22 36 30 12z",Y)+l("M30 22q-2 42 34 58","#f9a825",5)+r(24,6,12,14,CAFE,4),
+MARIPOSA:e(28,36,24,18,"#ab47bc")+e(72,36,24,18,"#ab47bc")+e(30,68,20,15,"#ec407a")+e(70,68,20,15,"#ec407a")+e(50,52,8,34,K)+c(50,16,9,K)+l("M46 10Q34 0 26 4M54 10q12-10 20-6",K,3)+c(28,36,7,Y)+c(72,36,7,Y),
+ELEFANTE:e(48,52,36,30,"#90a4ae")+c(76,40,20,"#90a4ae")+e(62,44,13,18,"#cfd8dc")+p("M90 48q10 22-2 38-8 4-10-4 8-16 4-34z","#90a4ae")+r(24,72,13,22,"#78909c")+r(56,72,13,22,"#78909c")+c(80,36,4,K)+p("M86 58q8 8 4 16-8-2-10-12z",W),
+CHOCOLATE:r(18,22,52,68,CAFE,6)+r(66,22,16,68,"#d7ccc8")+[[26,30],[46,30],[26,50],[46,50],[26,70],[46,70]].map(a=>r(a[0],a[1],14,14,"#5d3413",3)).join(""),
+DINOSAURIO:p("M14 78q-8-30 14-44l26-18q16-10 28 2l8 10-18 8q10 16 2 34l-4 14H54l-4-16H36l-2 16H18z",V)+p("M28 36l8-14 8 12M48 24l10-12 6 14",Y)+c(76,24,4,K)+e(48,62,18,12,"#c8e6c9")+l("M14 78q-10 6-8 14",V,8),
+HELICÓPTERO:e(42,52,30,20,R)+e(56,48,16,13,"#b3e5fc")+l("M8 22h84M50 22v12",K,6)+p("M70 52l24-8v14l-24 2z",R)+l("M94 44v20",K,5)+l("M24 82h44M32 70l-6 12M60 70l6 12",K,5),
 PIÑA:p("M50 34L26 4l18 14 6-16 6 16L74 4z",V)+e(50,63,27,33,"#ffb300")+l("M30 46l38 42M24 62l26 30M44 33l31 34M70 46L32 88M76 62L50 92M56 33L25 66",CAFE,2)
 };
 // sílabas
@@ -133,12 +144,19 @@ const N=[
 ["BRA-ZO","CHI-CA","FRE-SA","PLA-TO","LLA-VE"],
 ["GLO-BO","TI-GRE","QUE-SO","LI-BRO","PI-ÑA"],
 ["PE-LO-TA","CA-MI-SA","ZA-PA-TO","MAN-ZA-NA","PLÁ-TA-NO"],
-["MA-RI-PO-SA","E-LE-FAN-TE","CHO-CO-LA-TE","DI-NO-SAU-RIO","HE-LI-CÓP-TE-RO"]].map(v=>v.map(w=>{const k=w.replaceAll("-","");const EM={PELOTA:"⚽",CAMISA:"👕",ZAPATO:"👟",MANZANA:"🍎",PLÁTANO:"🍌",MARIPOSA:"🦋",ELEFANTE:"🐘",CHOCOLATE:"🍫",DINOSAURIO:"🦕",HELICÓPTERO:"🚁"};
- return [w,ART[k]?`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[k]}</svg>`:EM[k]]}));
+["MA-RI-PO-SA","E-LE-FAN-TE","CHO-CO-LA-TE","DI-NO-SAU-RIO","HE-LI-CÓP-TE-RO"]].map(v=>v.map(w=>{const k=w.replaceAll("-","");return [w,`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[k]}</svg>`]}));
+const CROMOS={
+UNICORNIO:c(50,58,30,W)+p("M50 6l10 28H40z",Y)+p("M22 44q-6-26 16-34-4 18 4 30z","#ec407a")+p("M78 44q6-26-16-34 4 18-4 30z","#ab47bc")+ojos(56,13)+e(50,74,14,9,"#fce4ec")+c(45,74,3,K)+c(55,74,3,K),
+ARCOIRIS:p("M10 84a40 40 0 0 1 80 0h-14a26 26 0 0 0-52 0z",R)+p("M24 84a26 26 0 0 1 52 0H64a14 14 0 0 0-28 0z",Y)+p("M36 84a14 14 0 0 1 28 0z",A)+e(16,86,18,11,W)+e(84,86,18,11,W),
+PERRITO:e(20,44,12,24,CAFE)+e(80,44,12,24,CAFE)+c(50,54,32,"#d7a05a")+e(50,70,18,13,W)+ojos(48,13)+e(50,64,8,6,K)+l("M50 70v6M40 80q10 6 20 0",K,3)+c(34,34,9,"#b07a3f"),
+COHETE:p("M50 4q22 22 18 52H32Q28 26 50 4z",W)+c(50,36,11,A)+c(50,36,11,"none")+p("M32 48L14 78l20-8zM68 48l18 30-20-8z",R)+p("M42 60h16l-8 30z",N_)+p("M46 62h8l-4 18z",Y),
+CORONA:p("M12 76L8 30l26 20L50 16l16 34 26-20-4 46z",Y)+r(12,76,76,12,"#f9a825",4)+c(50,58,8,R)+c(28,64,6,A)+c(72,64,6,V)+c(8,26,7,Y)+c(50,12,7,Y)+c(92,26,7,Y),
+TROFEO:p("M28 10h44v28q0 24-22 24T28 38z",Y)+l("M28 18H10q0 28 24 30M72 18h18q0 28-24 30","#f9a825",8)+r(44,62,12,16,"#f9a825")+r(30,78,40,12,CAFE,4)+p("M50 20l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z",N_)};
+const svgCromo=k=>`<svg viewBox="0 0 100 100" aria-hidden="true">${k==="FRESA"?ART.FRESA:k==="GATITO"?ART.GATO:CROMOS[k]}</svg>`;
 const TODAS=N.flat(),$=id=>document.getElementById(id);
-let n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["🦄","🌈","🍓","🐶","🚀","👑","🐱","🏆"];const NOMBRES=["Unicornio","Arcoíris","Fresa","Perrito","Cohete","Corona","Gatito","Trofeo"];
-try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0;estrellas=g.estrellas||0;pegatinas=g.pegatinas||0}catch(e){}
-const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min,estrellas,pegatinas}))}catch(e){}};
+let nombre="Daniella",n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["UNICORNIO","ARCOIRIS","FRESA","PERRITO","COHETE","CORONA","GATITO","TROFEO"];const NOMBRES=["Unicornio","Arcoíris","Fresa","Perrito","Cohete","Corona","Gatito","Trofeo"];
+try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0;estrellas=g.estrellas||0;pegatinas=g.pegatinas||0;if(g.nombre)nombre=g.nombre}catch(e){}
+const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min,estrellas,pegatinas,nombre}))}catch(e){}};
 function marcador(){$("puntos").textContent="⭐ "+estrellas;$("racha").textContent="🔥 "+racha;$("pegatinas").textContent="🎁 "+pegatinas;
  $("puntos-dots").innerHTML=orden.map((_,k)=>`<i class="${k<i||listo&&k===i?"on":""}"></i>`).join("")}
 function confeti(){const cv=$("confeti"),x=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
@@ -180,27 +198,29 @@ function elige(b,ok){
  if(!ok){fallos++;racha=0;marcador();b.classList.add("mal");b.disabled=true;$("msg").textContent="Casi. ¡Prueba otra vez!";habla("Prueba otra vez");return}
  listo=true;b.classList.add("bien");campana();estrellas+=fallos?1:2;racha++;guarda();marcador();confeti();
  const palabra=orden[i][0].replace("-","").toLowerCase();
- frase=`Muy bien Daniella, la palabra es ${palabra}`;
- $("msg").textContent=`¡Muy bien Daniella! La palabra es ${txt(palabra.toUpperCase())}`;
+ frase=`Muy bien ${nombre}, la palabra es ${palabra}`;
+ $("msg").textContent=`¡Muy bien ${nombre}! La palabra es ${txt(palabra.toUpperCase())}`;
  habla(frase);
  $("otra").hidden=$("sig").hidden=false;
  $("sig").textContent=i<orden.length-1?"Siguiente":n<N.length-1?"Siguiente nivel ⭐":"Volver a empezar 🏆";
 }
 function nivel(k){n=k;i=0;orden=mezcla(N[n]);guarda();pinta()}
 N.forEach((_,k)=>{const b=document.createElement("button");b.textContent=k+1;b.setAttribute("aria-label","Nivel "+(k+1));b.onclick=()=>nivel(k);$("niveles").appendChild(b)});
-$("modos").onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;min=+m;guarda();marca();pintaPalabra();if(listo)$("msg").textContent=`¡Muy bien Daniella! La palabra es ${txt(orden[i][0].replace("-",""))}`};
+$("modos").onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;min=+m;guarda();marca();pintaPalabra();if(listo)$("msg").textContent=`¡Muy bien ${nombre}! La palabra es ${txt(orden[i][0].replace("-",""))}`};
 $("otra").onclick=()=>habla(frase);
 $("sig").onclick=()=>{if(i<orden.length-1){i++;pinta()}else{pegatinas=Math.max(pegatinas,n+1);guarda();marcador();
- $("premio-emoji").textContent=PREMIOS[n];$("premio-titulo").textContent=n<N.length-1?"¡Nivel superado!":"¡Has ganado! 🏆";
- $("premio-texto").textContent=`Daniella, has ganado una pegatina ${PREMIOS[n]} y tienes ${estrellas} estrellas ⭐`;
- $("premio").hidden=false;confeti();habla("¡Nivel superado Daniella!")}};
+ $("premio-emoji").innerHTML=svgCromo(PREMIOS[n]);$("premio-titulo").textContent=n<N.length-1?"¡Nivel superado!":"¡Has ganado! 🏆";
+ $("premio-texto").textContent=`${nombre}, has ganado el cromo ${NOMBRES[n]} y tienes ${estrellas} estrellas ⭐`;
+ $("premio").hidden=false;confeti();habla(`¡Nivel superado ${nombre}!`)}};
 $("premio-ok").onclick=()=>{$("premio").hidden=true;nivel((n+1)%N.length)};
 function abreAlbum(){$("album-texto").textContent=`Tienes ${pegatinas} de ${PREMIOS.length} cromos y ${estrellas} estrellas ⭐`;
- $("album-grid").innerHTML=PREMIOS.map((e,k)=>`<div class="cromo ${k<pegatinas?"":"bloqueado"}"><span class="e">${k<pegatinas?e:"❓"}</span>${k<pegatinas?NOMBRES[k]:"Nivel "+(k+1)}</div>`).join("");
+ $("album-grid").innerHTML=PREMIOS.map((e,k)=>`<div class="cromo ${k<pegatinas?"":"bloqueado"}"><span class="e">${k<pegatinas?svgCromo(e):"❓"}</span>${k<pegatinas?NOMBRES[k]:"Nivel "+(k+1)}</div>`).join("");
  $("album").hidden=false}
 $("j-album").onclick=abreAlbum;$("pegatinas").onclick=abreAlbum;
 $("album-ok").onclick=()=>$("album").hidden=true;
-const empieza=m=>{min=m;guarda();$("selector").hidden=true;nivel(n);habla(m?"Vamos a leer en minúsculas":"Vamos a leer en mayúsculas")};
+$("nombre").value=nombre;$("saludo").textContent=`¡A jugar, ${nombre}!`;
+$("nombre").oninput=e=>{nombre=e.target.value.trim()||"Daniella";$("saludo").textContent=`¡A jugar, ${nombre}!`;guarda()};
+const empieza=m=>{min=m;nombre=$("nombre").value.trim()||"Daniella";guarda();$("selector").hidden=true;nivel(n);habla(m?"Vamos a leer en minúsculas":"Vamos a leer en mayúsculas")};
 $("j-mayus").onclick=()=>empieza(0);$("j-minus").onclick=()=>empieza(1);
 nivel(n);
 </script>
