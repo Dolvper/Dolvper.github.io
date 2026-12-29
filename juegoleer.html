@@ -182,7 +182,7 @@ function marca(){
  document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.m===min));
  [...$("niveles").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===n));
 }
-function pintaPalabra(){if(modo==="silabas"&&!listo){$("palabra").className="";$("palabra").innerHTML="<span>?</span>";return}$("palabra").className=orden[i][0].split("-").length>2?"larga":"";$("palabra").innerHTML=orden[i][0].split("-").map(s=>`<span>${txt(s)}</span>`).join("")}
+function pintaPalabra(){if(modo==="silabas"&&!listo){$("palabra").className="";$("palabra").innerHTML="<span>🔊</span>";$("palabra").onclick=()=>habla(frase);return}$("palabra").className=orden[i][0].split("-").length>2?"larga":"";$("palabra").innerHTML=orden[i][0].split("-").map(s=>`<span>${txt(s)}</span>`).join("")}
 function pinta(){
  listo=false;fallos=0;marca();
  const p=orden[i];
@@ -193,7 +193,7 @@ function pinta(){
  const caja=$("dibujos");caja.innerHTML="";
  if(modo==="silabas"){
   $("msg").textContent="Escucha… ¿qué sílaba es?";
-  $("otra").hidden=false;$("otra").textContent="🔊 Escuchar otra vez";
+  $("otra").hidden=false;$("otra").textContent="🔊 Repetir sonido";
   frase=orden[i][0].toLowerCase();habla(frase);
   const todas=SIL.flat();
   mezcla([p,...mezcla(todas.filter(x=>x!==p[0])).slice(0,3).map(x=>[x,x])]).forEach(o=>{
