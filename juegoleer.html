@@ -81,7 +81,7 @@ a.boton{display:block;width:100%;margin:12px 0;padding:16px;font-size:23px;borde
 <button id="j-minus">📖 Leer en minúsculas</button>
 <a class="boton" href="juego.html">👋 ¡HOLA! / HELLO!</a>
 <button id="j-album">📒 Mi álbum de cromos</button></div></div>
-<div id="album" hidden><div class="tarjeta"><h1>📒 Mi álbum</h1><p id="album-texto"></p><div id="album-grid"></div><button id="album-ok" style="background:#34d399">Volver ⭐</button></div></div>
+<div id="album" hidden><div class="tarjeta"><h1>📒 Mi álbum</h1><p id="album-texto"></p><div id="album-grid"></div><button id="album-ok" style="background:#34d399">Volver ⭐</button><button id="album-reset" style="background:#fda4af;font-size:17px;padding:10px">🗑️ Reiniciar cromos y estrellas</button></div></div>
 <div id="premio" hidden><div class="caja"><div class="emoji" id="premio-emoji">🏆</div><h2 id="premio-titulo">¡Nivel superado!</h2><p id="premio-texto"></p><button id="premio-ok">¡A seguir! ⭐</button></div></div>
 <script>
 const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
@@ -218,6 +218,8 @@ function abreAlbum(){$("album-texto").textContent=`Tienes ${pegatinas} de ${PREM
  $("album").hidden=false}
 $("j-album").onclick=abreAlbum;$("pegatinas").onclick=abreAlbum;
 $("album-ok").onclick=()=>$("album").hidden=true;
+$("album-reset").onclick=()=>{if(!confirm("¿Borrar los cromos y las estrellas y empezar de cero?"))return;
+ pegatinas=0;estrellas=0;racha=0;guarda();marcador();abreAlbum()};
 $("nombre").value=nombre;$("saludo").textContent=`¡A jugar, ${nombre}!`;
 $("nombre").oninput=e=>{nombre=e.target.value.trim()||"Daniella";$("saludo").textContent=`¡A jugar, ${nombre}!`;guarda()};
 const empieza=m=>{min=m;nombre=$("nombre").value.trim()||"Daniella";guarda();$("selector").hidden=true;nivel(n);habla(m?"Vamos a leer en minúsculas":"Vamos a leer en mayúsculas")};
