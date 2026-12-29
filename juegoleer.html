@@ -195,8 +195,7 @@ function pinta(){
   $("msg").textContent="Escucha… ¿qué sílaba es?";
   $("otra").hidden=false;$("otra").textContent="🔊 Repetir sonido";
   frase=orden[i][0].toLowerCase();habla(frase);
-  const todas=SIL.flat();
-  mezcla([p,...mezcla(todas.filter(x=>x!==p[0])).slice(0,3).map(x=>[x,x])]).forEach(o=>{
+  mezcla([p,...mezcla(SIL[n].filter(x=>x!==p[0])).slice(0,3).map(x=>[x,x])]).forEach(o=>{
    const b=document.createElement("button");b.className="sil";b.textContent=txt(o[0]);
    b.onclick=()=>elige(b,o[0]===p[0]);caja.appendChild(b)});
   return}
