@@ -32,6 +32,19 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 #msg{font-size:27px;font-weight:800;min-height:70px;margin:18px 0 12px;text-shadow:0 2px 0 rgba(255,255,255,.8)}
 #otra{background:#c084fc;color:#fff}
 #sig{background:#34d399;font-size:20px}
+#marcador{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+.chip{background:#fff;border:3px solid #1e293b;border-radius:999px;padding:5px 16px;font-weight:800;box-shadow:0 3px 0 #1e293b}
+#puntos{background:#fef08a}#racha{background:#fed7aa}
+#puntos-dots{display:flex;gap:7px;justify-content:center;margin:0 0 12px}
+#puntos-dots i{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #1e293b}
+#puntos-dots i.on{background:#22c55e}
+#confeti{position:fixed;inset:0;pointer-events:none;z-index:9}
+#premio{position:fixed;inset:0;background:rgba(30,41,59,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:18px}
+#premio[hidden]{display:none}
+#premio .caja{background:#fff;border:4px solid #1e293b;border-radius:2.5rem;box-shadow:0 12px 0 #1e293b;max-width:380px;width:100%;padding:26px;text-align:center}
+#premio .emoji{font-size:92px;line-height:1.1}
+#premio h2{margin:8px 0;font-size:34px}
+#premio button{background:#34d399;font-size:21px;padding:12px}
 #aviso{background:#fff;border:3px solid #1e293b;border-radius:18px;padding:10px;box-shadow:0 4px 0 #1e293b;font-weight:700}
 </style>
 </head>
@@ -39,13 +52,16 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 <main>
 <div class="fila" id="modos"><button data-m="0">MAYÚSCULAS</button><button data-m="1">minúsculas</button></div>
 <div class="fila" id="niveles"></div>
-<div id="cuenta"></div>
+<div id="marcador"><span class="chip" id="puntos">⭐ 0</span><span class="chip" id="racha">🔥 0</span><span class="chip" id="pegatinas">🎁 0</span></div>
+<div id="cuenta"></div><div id="puntos-dots"></div>
 <div id="palabra" aria-live="polite"></div>
 <div id="dibujos"></div>
 <div id="msg" role="status"></div>
 <div class="fila"><button id="otra" hidden>Repetir voz</button><button id="sig" hidden></button></div>
 <p id="aviso" hidden>Aquí no suena la voz. Abre el enlace en Chrome o Safari y sube el volumen.</p>
 </main>
+<canvas id="confeti"></canvas>
+<div id="premio" hidden><div class="caja"><div class="emoji" id="premio-emoji">🏆</div><h2 id="premio-titulo">¡Nivel superado!</h2><p id="premio-texto"></p><button id="premio-ok">¡A seguir! ⭐</button></div></div>
 <script>
 const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
 const e=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`;
@@ -60,7 +76,7 @@ const ART={
 MAMÁ:cara(p("M14 92Q8 12 50 12t36 80z",CAFE),p("M20 48q4-26 30-26t30 26Q55 45 45 30 38 45 20 48z",CAFE)+c(19,66,4,R)+c(81,66,4,R)),
 PAPÁ:cara("",p("M20 48q0-28 30-28t30 28Q65 32 50 34T20 48z",K)+l("M37 62q7-6 13 0 6-6 13 0",K,5)),
 MAPA:p("M6 20l29-8 30 10 29-9v66l-29 9-30-10-29 8z","#f7e3a1")+l("M35 12v66M65 22v66","#c9a94f",2)+p("M12 35q15-12 20 5t-15 15z",V)+p("M55 40q18-8 30 8t-18 18z",V)+l("M20 70q20-25 35-5t25-30",R,3),
-PIPA:p("M10 40h34v18q0 20-17 20T10 58z",CAFE)+l("M40 62q22 8 50-22","#5d3413",10),
+PIPA:p("M50 4Q78 34 78 58a28 34 0 1 1-56 0Q22 34 50 4z","#37474f")+l("M50 12v76M36 24q-8 30 0 58M64 24q8 30 0 58","#eceff1",5)+p("M50 4Q62 20 64 34Q54 26 50 4z","#90a4ae"),
 PALA:l("M50 10v48M38 10h24",CAFE,8)+p("M30 54h40v18q-4 18-20 24-16-6-20-24z",G),
 PEPE:cara("",p("M20 46q2-30 32-28t28 28z",CAFE)+r(18,30,64,10,A,5)+p("M26 32q4-24 24-24t24 24z",A)),
 MIMO:cara("",r(32,12,36,16,K)+r(20,25,60,6,K)+l("M38 40v24M62 40v24",K,2)+c(50,59,5,R)),
@@ -97,9 +113,15 @@ const N=[
 ["BRA-ZO","CHI-CA","FRE-SA","PLA-TO","LLA-VE"],
 ["GLO-BO","TI-GRE","QUE-SO","LI-BRO","PI-ÑA"]].map(v=>v.map(w=>[w,`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[w.replace("-","")]}</svg>`]));
 const TODAS=N.flat(),$=id=>document.getElementById(id);
-let n=0,i=0,min=0,orden=[],frase="",listo=false;
-try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0}catch(e){}
-const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min}))}catch(e){}};
+let n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["🦄","🌈","🍓","🐶","🚀","👑"];
+try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0;estrellas=g.estrellas||0;pegatinas=g.pegatinas||0}catch(e){}
+const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min,estrellas,pegatinas}))}catch(e){}};
+function marcador(){$("puntos").textContent="⭐ "+estrellas;$("racha").textContent="🔥 "+racha;$("pegatinas").textContent="🎁 "+pegatinas;
+ $("puntos-dots").innerHTML=orden.map((_,k)=>`<i class="${k<i||listo&&k===i?"on":""}"></i>`).join("")}
+function confeti(){const cv=$("confeti"),x=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
+ const ps=Array.from({length:130},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.4,w:7+Math.random()*7,h:10+Math.random()*8,vy:3+Math.random()*4,vx:-2+Math.random()*4,r:Math.random()*6.28,c:["#ef4444","#facc15","#22c55e","#3b82f6","#ec4899","#a855f7"][Math.random()*6|0]}));
+ let t=0;(function paso(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(q=>{q.y+=q.vy;q.x+=q.vx;q.r+=.1;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.w/2,-q.h/2,q.w,q.h);x.restore()});
+  if(++t<150)requestAnimationFrame(paso);else x.clearRect(0,0,cv.width,cv.height)})()}
 const mezcla=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 const txt=s=>min?s.toLowerCase():s;
 let audio;
@@ -118,9 +140,9 @@ function marca(){
 }
 function pintaPalabra(){$("palabra").innerHTML=orden[i][0].split("-").map(s=>`<span>${txt(s)}</span>`).join("")}
 function pinta(){
- listo=false;marca();
+ listo=false;fallos=0;marca();
  const p=orden[i];
- $("cuenta").textContent=`Nivel ${n+1}, palabra ${i+1} de ${orden.length}`;
+ $("cuenta").textContent=`Nivel ${n+1}, palabra ${i+1} de ${orden.length}`;marcador();
  pintaPalabra();
  $("msg").textContent="¿Qué dibujo es?";
  $("otra").hidden=$("sig").hidden=true;
@@ -132,8 +154,8 @@ function pinta(){
 }
 function elige(b,ok){
  if(listo)return;
- if(!ok){b.classList.add("mal");b.disabled=true;$("msg").textContent="Casi. ¡Prueba otra vez!";habla("Prueba otra vez");return}
- listo=true;b.classList.add("bien");campana();
+ if(!ok){fallos++;racha=0;marcador();b.classList.add("mal");b.disabled=true;$("msg").textContent="Casi. ¡Prueba otra vez!";habla("Prueba otra vez");return}
+ listo=true;b.classList.add("bien");campana();estrellas+=fallos?1:2;racha++;guarda();marcador();confeti();
  const palabra=orden[i][0].replace("-","").toLowerCase();
  frase=`Muy bien Daniella, la palabra es ${palabra}`;
  $("msg").textContent=`¡Muy bien Daniella! La palabra es ${txt(palabra.toUpperCase())}`;
@@ -145,7 +167,11 @@ function nivel(k){n=k;i=0;orden=mezcla(N[n]);guarda();pinta()}
 N.forEach((_,k)=>{const b=document.createElement("button");b.textContent=k+1;b.setAttribute("aria-label","Nivel "+(k+1));b.onclick=()=>nivel(k);$("niveles").appendChild(b)});
 $("modos").onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;min=+m;guarda();marca();pintaPalabra();if(listo)$("msg").textContent=`¡Muy bien Daniella! La palabra es ${txt(orden[i][0].replace("-",""))}`};
 $("otra").onclick=()=>habla(frase);
-$("sig").onclick=()=>{if(i<orden.length-1){i++;pinta()}else nivel((n+1)%N.length)};
+$("sig").onclick=()=>{if(i<orden.length-1){i++;pinta()}else{pegatinas=Math.max(pegatinas,n+1);guarda();marcador();
+ $("premio-emoji").textContent=PREMIOS[n];$("premio-titulo").textContent=n<N.length-1?"¡Nivel superado!":"¡Has ganado! 🏆";
+ $("premio-texto").textContent=`Daniella, has ganado una pegatina ${PREMIOS[n]} y tienes ${estrellas} estrellas ⭐`;
+ $("premio").hidden=false;confeti();habla("¡Nivel superado Daniella!")}};
+$("premio-ok").onclick=()=>{$("premio").hidden=true;nivel((n+1)%N.length)};
 nivel(n);
 </script>
 </body>
