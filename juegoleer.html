@@ -21,6 +21,9 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 #palabra{font-size:clamp(58px,18vw,92px);font-weight:800;letter-spacing:2px;background:rgba(255,255,255,.95);border:4px solid #1e293b;border-radius:2.5rem;box-shadow:0 10px 0 #1e293b;padding:20px 6px;margin:8px 0 18px;white-space:nowrap}
 #palabra span:first-child{color:#ef4444;text-shadow:0 3px 0 rgba(30,41,59,.18)}
 #palabra span:nth-child(2){color:#3b82f6;text-shadow:0 3px 0 rgba(30,41,59,.18)}
+#palabra span:nth-child(3){color:#16a34a;text-shadow:0 3px 0 rgba(30,41,59,.18)}
+#palabra span:nth-child(4){color:#a855f7;text-shadow:0 3px 0 rgba(30,41,59,.18)}
+#palabra.larga{font-size:clamp(38px,11vw,62px)}
 #palabra i{color:#cbd5e1;font-style:normal}
 #dibujos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #dibujos button{height:142px;font-size:80px;line-height:1;background:#fff;border-radius:2rem;box-shadow:0 8px 0 #1e293b}
@@ -45,6 +48,17 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 #premio .emoji{font-size:92px;line-height:1.1}
 #premio h2{margin:8px 0;font-size:34px}
 #premio button{background:#34d399;font-size:21px;padding:12px}
+#selector,#album{position:fixed;inset:0;background:linear-gradient(135deg,#e0f2fe,#fef3c7 50%,#fce7f3);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#selector[hidden],#album[hidden]{display:none}
+.tarjeta{background:rgba(255,255,255,.95);border:4px solid #1e293b;border-radius:2.5rem;box-shadow:0 12px 0 #1e293b;max-width:440px;width:100%;padding:24px;text-align:center}
+.tarjeta h1{font-size:40px;margin:4px 0 6px}.tarjeta p{font-weight:700;margin:0 0 16px}
+.tarjeta button{display:block;width:100%;margin:12px 0;padding:16px;font-size:23px;border-radius:26px}
+#j-mayus{background:#7dd3fc}#j-minus{background:#fda4af}#j-aventura{background:#c084fc;color:#fff;text-decoration:none}
+a.boton{display:block;width:100%;margin:12px 0;padding:16px;font-size:23px;border-radius:26px;border:4px solid #1e293b;box-shadow:0 5px 0 #1e293b;font-weight:800;color:#fff;background:#c084fc;text-decoration:none}
+#j-album{background:#facc15}
+#album-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.cromo{background:#fefce8;border:3px solid #1e293b;border-radius:20px;padding:12px 4px;font-weight:800;font-size:13px}
+.cromo .e{font-size:46px;display:block}.cromo.bloqueado{filter:grayscale(1);opacity:.45}
 #aviso{background:#fff;border:3px solid #1e293b;border-radius:18px;padding:10px;box-shadow:0 4px 0 #1e293b;font-weight:700}
 </style>
 </head>
@@ -52,7 +66,7 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 <main>
 <div class="fila" id="modos"><button data-m="0">MAYÚSCULAS</button><button data-m="1">minúsculas</button></div>
 <div class="fila" id="niveles"></div>
-<div id="marcador"><span class="chip" id="puntos">⭐ 0</span><span class="chip" id="racha">🔥 0</span><span class="chip" id="pegatinas">🎁 0</span></div>
+<div id="marcador"><span class="chip" id="puntos">⭐ 0</span><span class="chip" id="racha">🔥 0</span><button class="chip" id="pegatinas" style="flex:none;min-height:0">🎁 0 📒</button></div>
 <div id="cuenta"></div><div id="puntos-dots"></div>
 <div id="palabra" aria-live="polite"></div>
 <div id="dibujos"></div>
@@ -61,6 +75,12 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 <p id="aviso" hidden>Aquí no suena la voz. Abre el enlace en Chrome o Safari y sube el volumen.</p>
 </main>
 <canvas id="confeti"></canvas>
+<div id="selector"><div class="tarjeta"><div style="font-size:64px">🎮📖</div><h1>¡A jugar, Daniella!</h1><p>Elige un juego</p>
+<button id="j-mayus">📖 Leer en MAYÚSCULAS</button>
+<button id="j-minus">📖 Leer en minúsculas</button>
+<a class="boton" href="juego.html">🌟 Súper Aventura</a>
+<button id="j-album">📒 Mi álbum de cromos</button></div></div>
+<div id="album" hidden><div class="tarjeta"><h1>📒 Mi álbum</h1><p id="album-texto"></p><div id="album-grid"></div><button id="album-ok" style="background:#34d399">Volver ⭐</button></div></div>
 <div id="premio" hidden><div class="caja"><div class="emoji" id="premio-emoji">🏆</div><h2 id="premio-titulo">¡Nivel superado!</h2><p id="premio-texto"></p><button id="premio-ok">¡A seguir! ⭐</button></div></div>
 <script>
 const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
@@ -111,9 +131,12 @@ const N=[
 ["BO-TE","ME-SA","MI-SA","LU-NA","PA-TO"],
 ["GA-TO","CA-SA","DE-DO","LO-BO","VA-CA"],
 ["BRA-ZO","CHI-CA","FRE-SA","PLA-TO","LLA-VE"],
-["GLO-BO","TI-GRE","QUE-SO","LI-BRO","PI-ÑA"]].map(v=>v.map(w=>[w,`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[w.replace("-","")]}</svg>`]));
+["GLO-BO","TI-GRE","QUE-SO","LI-BRO","PI-ÑA"],
+["PE-LO-TA","CA-MI-SA","ZA-PA-TO","MAN-ZA-NA","PLÁ-TA-NO"],
+["MA-RI-PO-SA","E-LE-FAN-TE","CHO-CO-LA-TE","DI-NO-SAU-RIO","HE-LI-CÓP-TE-RO"]].map(v=>v.map(w=>{const k=w.replaceAll("-","");const EM={PELOTA:"⚽",CAMISA:"👕",ZAPATO:"👟",MANZANA:"🍎",PLÁTANO:"🍌",MARIPOSA:"🦋",ELEFANTE:"🐘",CHOCOLATE:"🍫",DINOSAURIO:"🦕",HELICÓPTERO:"🚁"};
+ return [w,ART[k]?`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[k]}</svg>`:EM[k]]}));
 const TODAS=N.flat(),$=id=>document.getElementById(id);
-let n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["🦄","🌈","🍓","🐶","🚀","👑"];
+let n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["🦄","🌈","🍓","🐶","🚀","👑","🐱","🏆"];const NOMBRES=["Unicornio","Arcoíris","Fresa","Perrito","Cohete","Corona","Gatito","Trofeo"];
 try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0;estrellas=g.estrellas||0;pegatinas=g.pegatinas||0}catch(e){}
 const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min,estrellas,pegatinas}))}catch(e){}};
 function marcador(){$("puntos").textContent="⭐ "+estrellas;$("racha").textContent="🔥 "+racha;$("pegatinas").textContent="🎁 "+pegatinas;
@@ -138,7 +161,7 @@ function marca(){
  document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.m===min));
  [...$("niveles").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===n));
 }
-function pintaPalabra(){$("palabra").innerHTML=orden[i][0].split("-").map(s=>`<span>${txt(s)}</span>`).join("")}
+function pintaPalabra(){$("palabra").className=orden[i][0].split("-").length>2?"larga":"";$("palabra").innerHTML=orden[i][0].split("-").map(s=>`<span>${txt(s)}</span>`).join("")}
 function pinta(){
  listo=false;fallos=0;marca();
  const p=orden[i];
@@ -172,6 +195,13 @@ $("sig").onclick=()=>{if(i<orden.length-1){i++;pinta()}else{pegatinas=Math.max(p
  $("premio-texto").textContent=`Daniella, has ganado una pegatina ${PREMIOS[n]} y tienes ${estrellas} estrellas ⭐`;
  $("premio").hidden=false;confeti();habla("¡Nivel superado Daniella!")}};
 $("premio-ok").onclick=()=>{$("premio").hidden=true;nivel((n+1)%N.length)};
+function abreAlbum(){$("album-texto").textContent=`Tienes ${pegatinas} de ${PREMIOS.length} cromos y ${estrellas} estrellas ⭐`;
+ $("album-grid").innerHTML=PREMIOS.map((e,k)=>`<div class="cromo ${k<pegatinas?"":"bloqueado"}"><span class="e">${k<pegatinas?e:"❓"}</span>${k<pegatinas?NOMBRES[k]:"Nivel "+(k+1)}</div>`).join("");
+ $("album").hidden=false}
+$("j-album").onclick=abreAlbum;$("pegatinas").onclick=abreAlbum;
+$("album-ok").onclick=()=>$("album").hidden=true;
+const empieza=m=>{min=m;guarda();$("selector").hidden=true;nivel(n);habla(m?"Vamos a leer en minúsculas":"Vamos a leer en mayúsculas")};
+$("j-mayus").onclick=()=>empieza(0);$("j-minus").onclick=()=>empieza(1);
 nivel(n);
 </script>
 </body>
