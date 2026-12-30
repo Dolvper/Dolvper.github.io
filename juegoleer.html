@@ -33,6 +33,14 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 #dibujos .bien{background:#bbf7d0!important;border-color:#15803d;box-shadow:0 8px 0 #15803d,0 0 0 8px rgba(34,197,94,.3)}
 #dibujos .mal{opacity:.3;box-shadow:0 2px 0 #1e293b}
 #dibujos button.sil{font-size:52px;font-weight:800}
+#mascota{width:92px;height:92px;margin:2px auto 0;transition:transform .25s}
+#mascota svg{width:92px;height:92px;filter:drop-shadow(0 5px 0 rgba(30,41,59,.18))}
+#mascota.salta{animation:salta .7s ease}
+#mascota.baila{animation:baila 1s ease}
+@keyframes salta{30%{transform:translateY(-26px) scale(1.08)}60%{transform:translateY(0)}80%{transform:translateY(-12px)}}
+@keyframes baila{20%{transform:rotate(-14deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}}
+#globo{background:#fff;border:3px solid #1e293b;border-radius:22px;box-shadow:0 4px 0 #1e293b;padding:9px 14px;font-weight:800;font-size:20px;margin:6px auto 12px;max-width:420px}
+.companeros{display:flex;gap:10px}.companeros button{padding:8px}.companeros svg{width:64px;height:64px}
 #msg{font-size:27px;font-weight:800;min-height:70px;margin:18px 0 12px;text-shadow:0 2px 0 rgba(255,255,255,.8)}
 #otra{background:#c084fc;color:#fff}
 #sig{background:#34d399;font-size:20px}
@@ -68,7 +76,7 @@ a.boton{display:block;width:100%;margin:12px 0;padding:16px;font-size:23px;borde
 <div class="fila" id="modos"><button data-m="0">MAYÚSCULAS</button><button data-m="1">minúsculas</button></div>
 <div class="fila" id="niveles"></div>
 <div id="marcador"><span class="chip" id="puntos">⭐ 0</span><span class="chip" id="racha">🔥 0</span><button class="chip" id="pegatinas" style="flex:none;min-height:0">🎁 0 📒</button></div>
-<div id="cuenta"></div><div id="puntos-dots"></div>
+<div id="mascota"></div><div id="globo"></div><div id="cuenta"></div><div id="puntos-dots"></div>
 <div id="palabra" aria-live="polite"></div>
 <div id="dibujos"></div>
 <div id="msg" role="status"></div>
@@ -78,6 +86,7 @@ a.boton{display:block;width:100%;margin:12px 0;padding:16px;font-size:23px;borde
 <canvas id="confeti"></canvas>
 <div id="selector"><div class="tarjeta"><div style="font-size:64px">🎮📖</div><h1 id="saludo">¡A jugar!</h1><p>Elige un juego</p>
 <label style="font-weight:800">Nombre del niño/a<br><input id="nombre" maxlength="20" style="font:inherit;font-weight:800;text-align:center;border:3px solid #1e293b;border-radius:16px;padding:10px;width:100%;margin:6px 0 4px" placeholder="Daniella"></label>
+<p style="margin:10px 0 4px">Elige tu compañero</p><div class="companeros" id="companeros"></div>
 <button id="j-mayus">📖 Leer en MAYÚSCULAS</button>
 <button id="j-minus">📖 Leer en minúsculas</button>
 <button id="j-silabas" style="background:#86efac">🔤 Sílabas: escucha y elige</button>
@@ -157,9 +166,11 @@ TROFEO:p("M28 10h44v28q0 24-22 24T28 38z",Y)+l("M28 18H10q0 28 24 30M72 18h18q0 
 const svgCromo=k=>`<svg viewBox="0 0 100 100" aria-hidden="true">${k==="FRESA"?ART.FRESA:k==="GATITO"?ART.GATO:CROMOS[k]}</svg>`;
 const SIL=[["MA","PA","LA","SA","TA"],["ME","PE","LE","SE","TE"],["MI","PI","LI","SI","TI"],["MO","PO","LO","SO","TO"],["MU","PU","LU","SU","TU"],["BRA","PLA","FRE","GLO","TRI"],["QUE","GUE","CHA","LLA","ÑA"],["MAR","SOL","PAN","LUZ","FLOR"]];
 const TODAS=N.flat(),$=id=>document.getElementById(id);
-let modo="leer",nombre="Daniella",n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["UNICORNIO","ARCOIRIS","FRESA","PERRITO","COHETE","CORONA","GATITO","TROFEO"];const NOMBRES=["Unicornio","Arcoíris","Fresa","Perrito","Cohete","Corona","Gatito","Trofeo"];
-try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0;estrellas=g.estrellas||0;pegatinas=g.pegatinas||0;if(g.nombre)nombre=g.nombre}catch(e){}
-const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min,estrellas,pegatinas,nombre}))}catch(e){}};
+let modo="leer",companero="GATITO",nombre="Daniella",n=0,i=0,min=0,orden=[],frase="",listo=false,estrellas=0,racha=0,pegatinas=0,fallos=0;const PREMIOS=["UNICORNIO","ARCOIRIS","FRESA","PERRITO","COHETE","CORONA","GATITO","TROFEO"];const NOMBRES=["Unicornio","Arcoíris","Fresa","Perrito","Cohete","Corona","Gatito","Trofeo"];
+try{const g=JSON.parse(localStorage.getItem("leer"))||{};if(N[g.n])n=g.n;min=g.min?1:0;estrellas=g.estrellas||0;pegatinas=g.pegatinas||0;if(g.nombre)nombre=g.nombre;if(g.companero)companero=g.companero}catch(e){}
+const guarda=()=>{try{localStorage.setItem("leer",JSON.stringify({n,min,estrellas,pegatinas,nombre,companero}))}catch(e){}};
+const FRASES=["¡Ayúdame a encontrarla!","¡Tú puedes!","Escucha bien…","¡Vamos, campeona!","¡Casi lo tenemos!"];
+function mascota(clase){$("mascota").innerHTML=svgCromo(companero);$("mascota").className=clase||""}
 function marcador(){$("puntos").textContent="⭐ "+estrellas;$("racha").textContent="🔥 "+racha;$("pegatinas").textContent="🎁 "+pegatinas;
  $("puntos-dots").innerHTML=orden.map((_,k)=>`<i class="${k<i||listo&&k===i?"on":""}"></i>`).join("")}
 function confeti(){const cv=$("confeti"),x=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
@@ -186,7 +197,8 @@ function pintaPalabra(){if(modo==="silabas"&&!listo){$("palabra").className="";$
 function pinta(){
  listo=false;fallos=0;marca();
  const p=orden[i];
- $("cuenta").textContent=`Nivel ${n+1}, palabra ${i+1} de ${orden.length}`;marcador();
+ $("cuenta").textContent=`Nivel ${n+1}, palabra ${i+1} de ${orden.length}`;marcador();mascota();
+ $("globo").textContent=FRASES[Math.random()*FRASES.length|0];
  pintaPalabra();
  $("msg").textContent="¿Qué dibujo es?";
  $("otra").hidden=$("sig").hidden=true;
@@ -209,8 +221,11 @@ function elige(b,ok){
  if(!ok){fallos++;racha=0;marcador();b.classList.add("mal");b.disabled=true;$("msg").textContent="Casi. ¡Prueba otra vez!";habla("Prueba otra vez");return}
  listo=true;b.classList.add("bien");campana();estrellas+=fallos?1:2;racha++;guarda();marcador();confeti();
  const palabra=orden[i][0].replaceAll("-","").toLowerCase();pintaPalabra();
- frase=modo==="silabas"?`Muy bien ${nombre}, la sílaba es ${palabra}`:`Muy bien ${nombre}, la palabra es ${palabra}`;
- $("msg").textContent=modo==="silabas"?`¡Muy bien ${nombre}! Es ${txt(palabra.toUpperCase())}`:`¡Muy bien ${nombre}! La palabra es ${txt(palabra.toUpperCase())}`;
+ frase=fallos?`¡Eso es ${nombre}! La has encontrado, es ${palabra}`:`¡A la primera ${nombre}! Has oído ${palabra} perfectamente`;
+ if(fallos&&!orden[i][2]){const copia=[orden[i][0],orden[i][1],1];orden.splice(Math.min(i+3,orden.length),0,copia)}
+ const sorpresa=Math.random();mascota(sorpresa<.4?"salta":sorpresa<.75?"baila":"salta");
+ if(sorpresa>.9){estrellas+=3;$("globo").textContent="🎁 ¡Estrellas sorpresa! +3"}else $("globo").textContent=["¡Genial!","¡Lo has conseguido!","¡Qué bien lees!"][Math.random()*3|0];
+ $("msg").textContent=fallos?`¡Eso es, ${nombre}! Es ${txt(palabra.toUpperCase())}`:`¡A la primera, ${nombre}! Es ${txt(palabra.toUpperCase())}`;
  habla(frase);
  $("otra").hidden=false;$("otra").textContent="Repetir voz";$("sig").hidden=false;
  $("sig").textContent=i<orden.length-1?"Siguiente":n<N.length-1?"Siguiente nivel ⭐":"Volver a empezar 🏆";
@@ -227,6 +242,9 @@ $("premio-ok").onclick=()=>{$("premio").hidden=true;nivel((n+1)%N.length)};
 function abreAlbum(){$("album-texto").textContent=`Tienes ${pegatinas} de ${PREMIOS.length} cromos y ${estrellas} estrellas ⭐`;
  $("album-grid").innerHTML=PREMIOS.map((e,k)=>`<div class="cromo ${k<pegatinas?"":"bloqueado"}"><span class="e">${k<pegatinas?svgCromo(e):"❓"}</span>${k<pegatinas?NOMBRES[k]:"Nivel "+(k+1)}</div>`).join("");
  $("album").hidden=false}
+["GATITO","PERRITO","UNICORNIO"].forEach(k=>{const b=document.createElement("button");b.innerHTML=svgCromo(k);
+ b.setAttribute("aria-pressed",k===companero);b.onclick=()=>{companero=k;guarda();mascota("salta");
+  [...$("companeros").children].forEach(x=>x.setAttribute("aria-pressed",x===b))};$("companeros").appendChild(b)});
 $("j-album").onclick=abreAlbum;$("pegatinas").onclick=abreAlbum;
 $("album-ok").onclick=()=>$("album").hidden=true;
 $("album-reset").onclick=()=>{if(!confirm("¿Borrar los cromos y las estrellas y empezar de cero?"))return;
