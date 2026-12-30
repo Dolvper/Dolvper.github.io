@@ -208,7 +208,7 @@ function elige(b,ok){
  if(listo)return;
  if(!ok){fallos++;racha=0;marcador();b.classList.add("mal");b.disabled=true;$("msg").textContent="Casi. ¡Prueba otra vez!";habla("Prueba otra vez");return}
  listo=true;b.classList.add("bien");campana();estrellas+=fallos?1:2;racha++;guarda();marcador();confeti();
- const palabra=orden[i][0].replace("-","").toLowerCase();pintaPalabra();
+ const palabra=orden[i][0].replaceAll("-","").toLowerCase();pintaPalabra();
  frase=modo==="silabas"?`Muy bien ${nombre}, la sílaba es ${palabra}`:`Muy bien ${nombre}, la palabra es ${palabra}`;
  $("msg").textContent=modo==="silabas"?`¡Muy bien ${nombre}! Es ${txt(palabra.toUpperCase())}`:`¡Muy bien ${nombre}! La palabra es ${txt(palabra.toUpperCase())}`;
  habla(frase);
@@ -217,7 +217,7 @@ function elige(b,ok){
 }
 function nivel(k){n=k;i=0;orden=mezcla(modo==="silabas"?SIL[n].map(x=>[x,x]):N[n]);guarda();pintaNiveles();pinta()}
 function pintaNiveles(){$("niveles").innerHTML="";(modo==="silabas"?SIL:N).forEach((_,k)=>{const b=document.createElement("button");b.textContent=k+1;b.setAttribute("aria-label","Nivel "+(k+1));b.onclick=()=>nivel(k);$("niveles").appendChild(b)});marca()}
-$("modos").onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;min=+m;guarda();marca();pintaPalabra();if(listo)$("msg").textContent=`¡Muy bien ${nombre}! La palabra es ${txt(orden[i][0].replace("-",""))}`};
+$("modos").onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;min=+m;guarda();marca();pintaPalabra();if(listo)$("msg").textContent=`¡Muy bien ${nombre}! La palabra es ${txt(orden[i][0].replaceAll("-",""))}`};
 $("otra").onclick=()=>habla(frase);
 $("sig").onclick=()=>{if(i<orden.length-1){i++;pinta()}else{pegatinas=Math.max(pegatinas,n+1);guarda();marcador();
  $("premio-emoji").innerHTML=svgCromo(PREMIOS[n]);$("premio-titulo").textContent=n<N.length-1?"¡Nivel superado!":"¡Has ganado! 🏆";
