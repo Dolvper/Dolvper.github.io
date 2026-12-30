@@ -29,20 +29,22 @@ button[aria-pressed=true]{background:#facc15!important;outline:4px solid #fff;ou
 #dibujos>button{height:142px;font-size:80px;line-height:1;background:#fff;border-radius:2rem;box-shadow:0 8px 0 #1e293b}
 #dibujos button:nth-child(1){background:#eff6ff}#dibujos button:nth-child(2){background:#fdf2f8}
 #dibujos button:nth-child(3){background:#fefce8}#dibujos button:nth-child(4){background:#f0fdf4}
-#dibujos svg,#dibujos img{width:132px;height:132px;object-fit:contain;vertical-align:middle}
+#dibujos svg,#dibujos img{width:100%;height:100%;max-width:150px;max-height:150px;object-fit:contain;vertical-align:middle}
 #dibujos svg circle,#dibujos svg ellipse,#dibujos svg rect,#dibujos svg path{stroke:rgba(30,41,59,.22);stroke-width:1.6;stroke-linejoin:round}
 #mascota svg circle,#mascota svg ellipse,#mascota svg path{stroke:rgba(30,41,59,.2);stroke-width:1.4}
 #dibujos .bien{background:#bbf7d0!important;border-color:#15803d;box-shadow:0 8px 0 #15803d,0 0 0 8px rgba(34,197,94,.3)}
 #dibujos .mal{opacity:.3;box-shadow:0 2px 0 #1e293b}
 #dibujos button.sil{font-size:52px;font-weight:800}
 #mascota{width:92px;height:92px;margin:2px auto 0;transition:transform .25s}
-#mascota svg,#mascota img{width:96px;height:96px;object-fit:contain;border-radius:24px}
+#mascota svg,#mascota img{width:100%;height:100%;object-fit:contain;display:block}
 #mascota.salta{animation:salta .7s ease}
 #mascota.baila{animation:baila 1s ease}
 @keyframes salta{30%{transform:translateY(-26px) scale(1.08)}60%{transform:translateY(0)}80%{transform:translateY(-12px)}}
 @keyframes baila{20%{transform:rotate(-14deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}}
 #globo{background:#fff;border:3px solid #1e293b;border-radius:22px;box-shadow:0 4px 0 #1e293b;padding:9px 14px;font-weight:800;font-size:20px;margin:6px auto 12px;max-width:420px}
-.companeros{display:flex;gap:10px}.companeros button{padding:8px}.companeros svg,.companeros img{width:72px;height:72px;object-fit:contain;border-radius:16px}
+.companeros{display:flex;gap:10px;width:100%}.companeros button{flex:1 1 0;min-width:0;padding:8px}
+.companeros svg,.companeros img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:16px;display:block}
+img{max-width:100%}
 #fichas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 #fichas button{flex:none;padding:16px 22px;font-size:40px;border-radius:24px;background:#fef08a}
 #fichas button.usada{opacity:.25}
