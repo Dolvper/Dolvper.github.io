@@ -48,12 +48,15 @@ h1{font-size:1.45rem;font-weight:900;background:linear-gradient(90deg,#f87171,#f
 .btn.ai{border-color:#a78bfa}
 .btn:disabled{opacity:.4}
 .btn:active:not(:disabled){transform:scale(.97)}
-input[type=text],input[type=number]{width:100%;padding:12px;border-radius:10px;border:1px solid #3b3f5c;background:#0b0d17;color:#f8fafc;font-size:.95rem;margin-bottom:8px;user-select:text;-webkit-user-select:text}
+input[type=text],input[type=number],select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #3b3f5c;background:#0b0d17;color:#f8fafc;font-size:.95rem;margin-bottom:8px;user-select:text;-webkit-user-select:text}
 .two{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:.8rem;color:#94a3b8}
 .fs{font-size:.82rem;padding:10px;border-radius:10px;margin:4px 0 12px;border:1px dashed #475569;color:#94a3b8}
 .fs.good{border:1px solid #10b981;background:rgba(16,185,129,.12);color:#a7f3d0}
 .fs.bad{border:1px solid #ef4444;background:rgba(239,68,68,.14);color:#fca5a5}
 .hidden{display:none!important}
+select{margin-bottom:8px}
+textarea{height:110px;resize:vertical;font-size:.85rem;line-height:1.35}
+.hint{font-size:.78rem;color:#94a3b8;text-align:left;line-height:1.4;margin:2px 0 10px}
 </style>
 </head>
 <body>
@@ -70,18 +73,26 @@ input[type=text],input[type=number]{width:100%;padding:12px;border-radius:10px;b
   <div id="aiBox">
     <input type="text" id="topic" placeholder="Tema: p. ej. Historia de Roma, cine de los 90…" maxlength="80">
     <div class="two"><span>Nº de preguntas</span><input type="number" id="count" value="20" min="5" max="40" style="width:80px;margin:0"></div>
-    <button class="btn ai" id="bGen">✨ Generar preguntas con IA</button>
-    <details style="margin-bottom:12px;text-align:left;font-size:.78rem;color:#94a3b8">
-      <summary style="cursor:pointer">Opcional: usar Gemini (más calidad)</summary>
-      <input type="text" id="gkey" placeholder="Pega tu API key de Gemini (se guarda solo en este dispositivo)" style="margin-top:8px">
-    </details>
+    <div class="two"><span>IA</span>
+      <select id="aiSel" style="flex:1;margin:0">
+        <option value="whatsapp">WhatsApp (tu Muse)</option>
+        <option value="chatgpt">ChatGPT</option>
+        <option value="claude">Claude</option>
+        <option value="gemini">Gemini</option>
+        <option value="copy">Copiar prompt (sin abrir nada)</option>
+      </select>
+    </div>
+    <button class="btn ai" id="bGen">✨ Pedir preguntas a la IA</button>
+    <p class="hint">Se abre la IA elegida con el prompt ya escrito (y copiado por si acaso). Envíalo, copia su respuesta y pégala aquí abajo: se carga sola.</p>
+    <textarea id="paste" placeholder="Pega aquí la respuesta de la IA"></textarea>
+    <button class="btn" id="bLoad" style="border-color:#a78bfa">📋 Cargar preguntas</button>
   </div>
 
   <button class="btn" id="bUp" style="border-color:#10b981">📂 Subir archivo .txt</button>
   <input type="file" id="file" accept=".txt,text/plain" class="hidden">
   <button class="btn" id="bTpl">📥 Descargar modelo .txt</button>
 
-  <div id="fs" class="fs">Todavía no hay preguntas. Genera con IA o sube un .txt.</div>
+  <div id="fs" class="fs">Todavía no hay preguntas. Pídelas a una IA y pega su respuesta, o sube un .txt.</div>
   <button class="btn go hidden" id="bPlay">🔊 Jugar</button>
 </div></div>
 
@@ -192,48 +203,69 @@ function extractJSON(t) {
   if (i < 0 || j < i) throw new Error('sin JSON');
   return JSON.parse(t.slice(i, j + 1));
 }
-async function askPollinations(prompt) {
-  const r = await fetch('https://text.pollinations.ai/openai', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: prompt }] })
-  });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json();
-  return d.choices[0].message.content;
-}
-async function askGemini(prompt, key) {
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=' + encodeURIComponent(key), {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
-  });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json();
-  return d.candidates[0].content.parts[0].text;
-}
-try { $('gkey').value = localStorage.getItem('gkey') || ''; } catch (e) {}
+const AI_NAMES = { whatsapp: 'WhatsApp', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', copy: 'Copiar prompt' };
+try {
+  const savedAI = localStorage.getItem('aiSel');
+  if (savedAI && AI_NAMES[savedAI]) $('aiSel').value = savedAI;
+} catch (e) {}
+$('aiSel').onchange = () => { try { localStorage.setItem('aiSel', $('aiSel').value); } catch (e) {} };
 
-$('bGen').onclick = async () => {
+function buildPrompt() {
   const topic = $('topic').value.trim();
   const n = Math.min(40, Math.max(5, parseInt($('count').value) || 20));
-  if (!topic) { setStatus('bad', '✍️ Escribe primero el tema.'); return; }
-  const key = $('gkey').value.trim();
-  try { localStorage.setItem('gkey', key); } catch (e) {}
-  const btn = $('bGen'); btn.disabled = true; btn.textContent = '⏳ Generando…';
-  setStatus('', 'La IA está preparando las preguntas… puede tardar unos segundos.');
-  const prompt = `Genera ${n} preguntas de concurso en español sobre el tema: "${topic}".
+  if (!topic) return null;
+  return { topic, prompt: `Genera ${n} preguntas de concurso en español sobre el tema: "${topic}".
 Reglas: cada pregunta debe entenderse solo al oírla (sin imágenes); una única respuesta correcta clara; 3 distractores plausibles; respuestas cortas (máx. 6 palabras); dificultad variada; datos verificables, sin repetir.
-Devuelve SOLO un array JSON, sin texto extra ni markdown, con objetos así:
-{"q":"pregunta","options":["a","b","c","d"],"answer":"texto exacto de la opción correcta"}`;
+Devuelve SOLO un array JSON, sin saludos ni explicación, sin texto extra ni markdown, con objetos así:
+{"q":"pregunta","options":["a","b","c","d"],"answer":"texto exacto de la opción correcta"}` };
+}
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
   try {
-    const txt = key ? await askGemini(prompt, key) : await askPollinations(prompt);
-    const list = validAI(extractJSON(txt));
-    list.length >= 3 ? loaded(list, (key ? 'Gemini' : 'IA gratuita') + ' · ' + topic)
-      : setStatus('bad', '❌ La IA no devolvió preguntas válidas. Prueba otra vez o cambia el tema.');
-  } catch (e) {
-    setStatus('bad', '❌ No se pudo generar (' + (e.message || 'error') + '). Si usas la IA gratuita puede estar saturada: reintenta o usa una key de Gemini.');
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+$('bGen').onclick = async () => {
+  const built = buildPrompt();
+  if (!built) { setStatus('bad', '✍️ Escribe primero el tema.'); return; }
+  const ai = $('aiSel').value, q = encodeURIComponent(built.prompt);
+  const copied = await copyText(built.prompt);
+  const urls = {
+    whatsapp: 'https://wa.me/?text=' + q,
+    chatgpt: 'https://chatgpt.com/?q=' + q,
+    claude: 'https://claude.ai/new?q=' + q,
+    gemini: 'https://gemini.google.com/app?q=' + q
+  };
+  if (ai === 'copy') {
+    setStatus('', copied
+      ? '📋 Prompt copiado. Pégalo en tu IA, copia su respuesta y pégala aquí abajo.'
+      : '❌ No se pudo copiar el prompt. Prueba eligiendo una IA del selector.');
+    return;
   }
-  btn.disabled = false; btn.textContent = '✨ Generar preguntas con IA';
+  window.open(urls[ai], '_blank');
+  setStatus('', `🚀 Abriendo ${AI_NAMES[ai]} con el prompt precargado${copied ? ' (también copiado por si no se precarga)' : ''}. Envíalo, copia la respuesta y pégala aquí abajo.`);
 };
+
+function loadFromPaste() {
+  const raw = $('paste').value.trim();
+  if (!raw) { setStatus('bad', '📋 Pega primero la respuesta de la IA en la caja.'); return; }
+  let list = [];
+  try { list = validAI(extractJSON(raw)); } catch (e) {}
+  if (list.length >= 3) {
+    const topic = $('topic').value.trim();
+    loaded(list, AI_NAMES[$('aiSel').value] + (topic ? ' · ' + topic : ''));
+  } else {
+    ALL = [];
+    setStatus('bad', '❌ No se encontraron preguntas válidas en lo pegado. Pega la respuesta completa de la IA, con su array JSON de preguntas.');
+  }
+}
+$('bLoad').onclick = loadFromPaste;
+$('paste').addEventListener('paste', () => setTimeout(loadFromPaste, 50));
 
 /* ---------- Audio ---------- */
 let ac = null;
