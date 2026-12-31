@@ -83,7 +83,6 @@ textarea{height:110px;resize:vertical;font-size:.85rem;line-height:1.35}
       </select>
     </div>
     <button class="btn ai" id="bGen">✨ Pedir preguntas a la IA</button>
-    <button class="btn hidden" id="bShare" style="border-color:#f59e0b">📤 Compartir prompt con una app</button>
     <p class="hint">Se abre la IA elegida con el prompt ya escrito (y copiado por si acaso). Envíalo, copia su respuesta y pégala aquí abajo: se carga sola.</p>
     <textarea id="paste" placeholder="Pega aquí la respuesta de la IA"></textarea>
     <button class="btn" id="bLoad" style="border-color:#a78bfa">📋 Cargar preguntas</button>
@@ -236,6 +235,22 @@ $('bGen').onclick = async () => {
   const built = buildPrompt();
   if (!built) { setStatus('bad', '✍️ Escribe primero el tema.'); return; }
   const ai = $('aiSel').value, q = encodeURIComponent(built.prompt);
+  if (ai === 'muse' && navigator.share) {
+    try {
+      await navigator.share({ text: built.prompt });
+      await copyText(built.prompt);
+      setStatus('', '📤 Prompt compartido (y copiado de respaldo): envíalo a tu Muse, copia su respuesta y pégala aquí.');
+    } catch (e) {
+      const copied = await copyText(built.prompt);
+      if (e && e.name === 'AbortError') {
+        setStatus('', copied ? '📋 Compartir cancelado. Prompt copiado: pégalo en tu Muse y envíalo; luego copia su respuesta y pégala aquí.' : '❌ Compartir cancelado y no se pudo copiar el prompt.');
+      } else {
+        window.open('https://muse.ai', '_blank');
+        setStatus('', copied ? '📋 Prompt copiado: pégalo en tu Muse y envíalo; luego copia su respuesta y pégala aquí.' : '🚀 Abriendo Muse, pero no se pudo copiar el prompt.');
+      }
+    }
+    return;
+  }
   const copied = await copyText(built.prompt);
   const urls = {
     chatgpt: 'https://chatgpt.com/?q=' + q,
@@ -250,22 +265,15 @@ $('bGen').onclick = async () => {
   }
   if (ai === 'muse') {
     window.open('https://muse.ai', '_blank');
-    if (navigator.share) $('bShare').classList.remove('hidden');
     setStatus('', copied
       ? '📋 Prompt copiado: pégalo en tu Muse y envíalo; luego copia su respuesta y pégala aquí.'
-      : '🚀 Abriendo Muse. No se pudo copiar el prompt: usa «Compartir prompt con una app» o elige Copiar prompt.');
+      : '🚀 Abriendo Muse, pero no se pudo copiar el prompt.');
     return;
   }
   window.open(urls[ai], '_blank');
   setStatus('', `🚀 Abriendo ${AI_NAMES[ai]} con el prompt precargado${copied ? ' (también copiado por si no se precarga)' : ''}. Envíalo, copia la respuesta y pégala aquí abajo.`);
 };
 
-$('bShare').onclick = async () => {
-  const built = buildPrompt();
-  if (!built) { setStatus('bad', '✍️ Escribe primero el tema.'); return; }
-  try { await navigator.share({ text: built.prompt }); }
-  catch (e) { /* cancelado o no disponible: el prompt ya está copiado */ }
-};
 
 function loadFromPaste() {
   const raw = $('paste').value.trim();
