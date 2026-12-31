@@ -75,7 +75,7 @@ textarea{height:110px;resize:vertical;font-size:.85rem;line-height:1.35}
     <div class="two"><span>Nº de preguntas</span><input type="number" id="count" value="20" min="5" max="40" style="width:80px;margin:0"></div>
     <div class="two"><span>IA</span>
       <select id="aiSel" style="flex:1;margin:0">
-        <option value="whatsapp">WhatsApp (tu Muse)</option>
+        <option value="muse">Muse (app/web)</option>
         <option value="chatgpt">ChatGPT</option>
         <option value="claude">Claude</option>
         <option value="gemini">Gemini</option>
@@ -83,6 +83,7 @@ textarea{height:110px;resize:vertical;font-size:.85rem;line-height:1.35}
       </select>
     </div>
     <button class="btn ai" id="bGen">✨ Pedir preguntas a la IA</button>
+    <button class="btn hidden" id="bShare" style="border-color:#f59e0b">📤 Compartir prompt con una app</button>
     <p class="hint">Se abre la IA elegida con el prompt ya escrito (y copiado por si acaso). Envíalo, copia su respuesta y pégala aquí abajo: se carga sola.</p>
     <textarea id="paste" placeholder="Pega aquí la respuesta de la IA"></textarea>
     <button class="btn" id="bLoad" style="border-color:#a78bfa">📋 Cargar preguntas</button>
@@ -203,9 +204,10 @@ function extractJSON(t) {
   if (i < 0 || j < i) throw new Error('sin JSON');
   return JSON.parse(t.slice(i, j + 1));
 }
-const AI_NAMES = { whatsapp: 'WhatsApp', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', copy: 'Copiar prompt' };
+const AI_NAMES = { muse: 'Muse', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', copy: 'Copiar prompt' };
 try {
-  const savedAI = localStorage.getItem('aiSel');
+  let savedAI = localStorage.getItem('aiSel');
+  if (savedAI === 'whatsapp') { savedAI = 'muse'; localStorage.setItem('aiSel', 'muse'); }
   if (savedAI && AI_NAMES[savedAI]) $('aiSel').value = savedAI;
 } catch (e) {}
 $('aiSel').onchange = () => { try { localStorage.setItem('aiSel', $('aiSel').value); } catch (e) {} };
@@ -236,7 +238,6 @@ $('bGen').onclick = async () => {
   const ai = $('aiSel').value, q = encodeURIComponent(built.prompt);
   const copied = await copyText(built.prompt);
   const urls = {
-    whatsapp: 'https://wa.me/?text=' + q,
     chatgpt: 'https://chatgpt.com/?q=' + q,
     claude: 'https://claude.ai/new?q=' + q,
     gemini: 'https://gemini.google.com/app?q=' + q
@@ -247,8 +248,23 @@ $('bGen').onclick = async () => {
       : '❌ No se pudo copiar el prompt. Prueba eligiendo una IA del selector.');
     return;
   }
+  if (ai === 'muse') {
+    window.open('https://muse.ai', '_blank');
+    if (navigator.share) $('bShare').classList.remove('hidden');
+    setStatus('', copied
+      ? '📋 Prompt copiado: pégalo en tu Muse y envíalo; luego copia su respuesta y pégala aquí.'
+      : '🚀 Abriendo Muse. No se pudo copiar el prompt: usa «Compartir prompt con una app» o elige Copiar prompt.');
+    return;
+  }
   window.open(urls[ai], '_blank');
   setStatus('', `🚀 Abriendo ${AI_NAMES[ai]} con el prompt precargado${copied ? ' (también copiado por si no se precarga)' : ''}. Envíalo, copia la respuesta y pégala aquí abajo.`);
+};
+
+$('bShare').onclick = async () => {
+  const built = buildPrompt();
+  if (!built) { setStatus('bad', '✍️ Escribe primero el tema.'); return; }
+  try { await navigator.share({ text: built.prompt }); }
+  catch (e) { /* cancelado o no disponible: el prompt ya está copiado */ }
 };
 
 function loadFromPaste() {
